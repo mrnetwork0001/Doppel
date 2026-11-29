@@ -58,9 +58,10 @@
     .conn-strip { margin-bottom: 20px; }
     .conn-strip-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
     .conn-chips { display: flex; flex-wrap: wrap; gap: 10px; }
-    .conn-chip { display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); transition: border-color .2s, background .2s; }
+    .conn-chip { display: inline-flex; align-items: center; gap: 12px; padding: 10px 16px 10px 10px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); transition: border-color .2s, background .2s; }
     .conn-chip:hover { border-color: var(--line-strong); background: var(--raised); }
-    .conn-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex-shrink: 0; }
+    .conn-chip > span:last-child { display: grid; gap: 2px; }
+    .conn-chip .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); margin-right: 6px; vertical-align: 1px; }
     .conn-chip.live .dot { background: var(--ok); box-shadow: 0 0 10px rgba(141,191,139,.7); }
     .conn-chip.attached .dot { background: var(--warn); }
     .conn-chip b { font-weight: 500; font-size: 14px; }
@@ -349,6 +350,7 @@ sprite url update -s doppel --auth public
     </div>
   </footer>
 
+  <script src="/logos.js"></script>
   <script src="/landing.js"></script>
 </body>
 </html>

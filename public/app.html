@@ -78,7 +78,8 @@
             <div class="mono faint" id="sb-runtime">…</div>
           </div>
         </div>
-        <div class="sb-status">
+        <div class="sb-status sb-conn" id="sb-conn-box" tabindex="0" role="button" aria-haspopup="true" aria-expanded="false" aria-label="Show connectors">
+          <div class="conn-pop" id="conn-pop" role="tooltip"></div>
           <span class="sb-mini mono" id="sb-conn-mini">0/6</span>
           <div class="sb-label">
             <div class="mono" id="sb-conn">connectors …</div>
@@ -364,6 +365,7 @@ curl -fsS -X POST $DOPPEL_URL/api/watches/tick \
     </div>
   </div>
 
+  <script src="/logos.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

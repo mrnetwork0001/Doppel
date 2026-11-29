@@ -565,6 +565,7 @@
     const live = s.connectors.filter((c) => c.mode === 'gateway' || c.mode === 'direct').length;
     $('sb-conn-mini').textContent = `${live}/${s.connectors.length}`;
     $('sb-conn').textContent = `${live} of ${s.connectors.length} connectors live`;
+    renderConnectorPopover(s);
     const gw = s.connectors.filter((c) => c.mode === 'gateway').length;
     $('sb-gw').textContent = gw ? `${gw} via Sprites gateway` : s.runtime.onSprite ? 'gateway: none attached' : 'gateway: off (not on a Sprite)';
 
@@ -586,6 +587,31 @@
     updateCustomNotice();
     renderDemoState();
   }
+  // Footer popover: every connector attached to this Sprite plus the steps that run locally.
+  function renderConnectorPopover(s) {
+    const L = window.DoppelLogos;
+    const attached = L.states(s);
+    const local = s.connectors.filter((c) => c.mode === 'local').map((c) => ({ provider: c.key, name: c.key === 'typesafe' ? 'Release contract' : L.names[c.key] || c.partner, role: L.roles[c.key] || c.role, state: 'local' }));
+    const rows = [...attached, ...local.filter((l) => !attached.some((a) => a.provider === l.provider))];
+    $('conn-pop').innerHTML =
+      `<h5>${attached.length ? 'Sprites connectors on this Sprite' : 'Connectors'}</h5>` +
+      `<ul>${rows
+        .map((c) => `<li>${L.logo(c.provider, 24)}<span><span class="nm">${esc(c.name)}</span><span class="rl">${esc(c.role)}</span></span><span class="st ${c.state}">${c.state}</span></li>`)
+        .join('')}</ul>` +
+      `<div class="foot">${attached.length ? `discovered from /v1/gateway/list ${esc(ago(s.runtime.gatewayDiscovery.at))}` : s.runtime.onSprite ? 'no connectors attached yet' : 'not on a Sprite: steps run locally'}</div>`;
+  }
+  $('sb-conn-box').addEventListener('click', (e) => {
+    const box = $('sb-conn-box');
+    const open = !box.classList.contains('open');
+    box.classList.toggle('open', open);
+    box.setAttribute('aria-expanded', String(open));
+    e.stopPropagation();
+  });
+  document.addEventListener('click', () => {
+    $('sb-conn-box').classList.remove('open');
+    $('sb-conn-box').setAttribute('aria-expanded', 'false');
+  });
+
   async function refreshStatus() {
     const s = await api('GET', '/api/status');
     renderStatus(s);

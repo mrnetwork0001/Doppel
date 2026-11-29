@@ -59,42 +59,21 @@
   }
 
   // Live strip of the connectors attached to this Sprite (from the gateway's /list), marked by what the latest run used.
-  const PROVIDER_NAMES = {
-    slack_bot: 'Slack', slack: 'Slack', ollama: 'Ollama', gemini: 'Google Gemini', pinecone: 'Pinecone', box: 'Box',
-    apify: 'Apify', typesafe: 'TypeSafeAI', openrouter: 'OpenRouter', github: 'GitHub', anthropic: 'Anthropic', openai: 'OpenAI'
-  };
-  const PROVIDER_ROLE = {
-    slack_bot: 'verdict alerts', slack: 'verdict alerts', ollama: 'AI summary', gemini: 'AI summary', openrouter: 'AI summary',
-    pinecone: 'behavior memory', box: 'clean-file vault', apify: 'origin crawl', typesafe: 'typed decisions'
-  };
   function renderConnectorStrip(status) {
-    const disc = status.runtime.gatewayDiscovery || {};
-    const attached = (disc.connectors || []).map((c) => c.provider);
-    const run = status.latestRun;
-    const usedLive = new Set();
-    if (run) {
-      for (const s of run.connectorsReport.connectorTrace) {
-        if (s.mode !== 'gateway' && s.mode !== 'direct') continue;
-        const ep = String(s.endpoint || '');
-        const m = ep.match(/\/gateway\/([\w-]+)\//);
-        if (m) usedLive.add(m[1]);
-      }
-    }
-    if (!attached.length) {
+    const L = window.DoppelLogos;
+    const list = L.states(status);
+    if (!list.length) {
       $('conn-strip-title').textContent = 'Sprites connectors';
       $('conn-strip-meta').textContent = status.runtime.onSprite ? 'none attached yet' : 'shown when running on a Sprite';
-      $('conn-chips').innerHTML = ['Apify', 'Google Gemini', 'Ollama', 'Pinecone', 'Box', 'Slack']
-        .map((n) => `<span class="conn-chip"><span class="dot"></span><b>${esc(n)}</b><small>supported</small></span>`)
+      $('conn-chips').innerHTML = ['apify', 'gemini', 'ollama', 'pinecone', 'box', 'slack']
+        .map((p) => `<span class="conn-chip">${L.logo(p, 26)}<span><b>${esc(L.names[p])}</b><small>supported</small></span></span>`)
         .join('');
       return;
     }
-    $('conn-strip-meta').textContent = `${attached.length} attached · ${usedLive.size} called live in the latest run · discovered from /v1/gateway/list`;
-    $('conn-chips').innerHTML = Array.from(new Set(attached))
-      .map((p) => {
-        const live = usedLive.has(p);
-        const state = live ? 'live' : 'attached';
-        return `<span class="conn-chip ${state}" title="${esc(PROVIDER_ROLE[p] || '')}"><span class="dot"></span><b>${esc(PROVIDER_NAMES[p] || p)}</b><small>${live ? 'live' : 'attached'} · ${esc(PROVIDER_ROLE[p] || 'connector')}</small></span>`;
-      })
+    const live = list.filter((c) => c.state === 'live').length;
+    $('conn-strip-meta').textContent = `${list.length} attached · ${live} called live in the latest run · discovered from /v1/gateway/list`;
+    $('conn-chips').innerHTML = list
+      .map((c) => `<span class="conn-chip ${c.state}" title="${esc(c.role)}">${L.logo(c.provider, 26)}<span><b>${esc(c.name)}</b><small><i class="dot"></i>${c.state} · ${esc(c.role)}</small></span></span>`)
       .join('');
   }
 
