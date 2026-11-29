@@ -41,3 +41,202 @@ Built for Fly.io Hacksgiving 2026 · App: `<SPRITE_URL>` · Demo: `<VIDEO_URL>` 
 - **No wake-on-request, no scheduled watch.** A Sprite sleeps when idle and wakes on an HTTP request. Drift watches run from an in-process timer while awake, and any cron (`integrations/github-actions-drift.yml`) can `POST /api/watches/tick` to wake it (`src/watches.js`).
 - **No persistent disk, no memory.** Run reports, badges and watch history live under `~/.local/share/doppel` on the Sprite's disk (`src/store.js`) and survive sleep and restarts.
 
+## Architecture
+
+Doppel is one dependency-free Node.js process. It serves the landing page, the console and a JSON API on port 8080; runs payloads through an isolation layer; diffs and rewinds a workspace; and passes the evidence through a pipeline of connector steps. Clients (browser, CLI, MCP server, agent hook, a cron) all talk to the same API.
+
+### System overview
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    B[Browser<br/>/ and /app]
+    CLI[doppel CLI]
+    H[Claude Code hook]
+    M[MCP server]
+    CR[Cron or GitHub Action]
+  end
+  subgraph Sprite["Fly Sprite (port 8080)"]
+    API[server.js<br/>HTTP API]
+    ISO[isolation.js<br/>bwrap or Seatbelt]
+    SB[sandboxDetonator.js<br/>honeytokens + shims]
+    CK[checkpointEngine.js<br/>snapshot, diff, rewind]
+    NPM[npmIntel.js]
+    W[watches.js]
+    P[connectorsPipeline.js]
+    ST[(store.js<br/>runs, badges, watches)]
+  end
+  subgraph Outside
+    GW[Sprites gateway<br/>api.sprites.dev/v1/gateway]
+    REG[npm registry]
+    RDAP[rdap.org]
+    SVC[Slack, Ollama, Box,<br/>Pinecone, Apify]
+  end
+  B & CLI & H & M --> API
+  CR -- "Bearer admin token" --> API
+  API --> CK --> SB --> ISO
+  API --> NPM -- "metadata + tarball" --> REG
+  API --> W --> API
+  API --> P
+  P -- "no auth header" --> GW --> SVC
+  P -- "public lookup" --> RDAP
+  API --> ST
+```
+
+Every client goes through `server.js`, which serializes runs (they share one workspace). Payloads only ever execute inside `isolation.js`; everything that reaches the internet (the registry, RDAP, the gateway) runs in the Doppel process, outside the sandbox, after the payload has finished.
+
+### Who holds which key
+
+```mermaid
+flowchart LR
+  subgraph Payload["Payload process (sandboxed)"]
+    HT[9 honeytokens<br/>unique per run]
+  end
+  subgraph Doppel["Doppel process"]
+    AT[Admin token<br/>~/.config/doppel/admin-token]
+    DK[Direct-mode keys<br/>optional env]
+  end
+  subgraph Fly["Fly control plane"]
+    CK[Connector credentials]
+  end
+  Payload -. "no network, home hidden" .-x Doppel
+  Doppel -- "gateway call, no header" --> Fly
+```
+
+| Key | Lives in | Can | Can never |
+| --- | --- | --- | --- |
+| Honeytokens | The payload's environment only, fresh per run | Be read, encoded, sent | Authenticate anywhere: they are random `dplhoney_*` strings |
+| Connector credentials | Fly control plane (Sprites Connectors) | Be injected by the gateway into allowed requests | Appear in the Sprite, the payload, or a report |
+| Admin token | `~/.config/doppel/admin-token` (0600) or `DOPPEL_ADMIN_TOKEN` | Unlock custom scripts, npm, URL runs, watches, restores | Be read by a payload: the home dir is hidden by the sandbox |
+| Direct-mode keys (optional) | Doppel's own env, for local development | Call a provider directly | Reach the payload: its env is built from scratch, not inherited |
+
+### The core pipeline
+
+```mermaid
+flowchart LR
+  A[Input<br/>preset, script, URL, npm] --> B[Prepare<br/>unpack tarball in sandbox]
+  B --> C[Checkpoint Zero<br/>copy + SHA-256 manifest]
+  C --> D[Detonate<br/>isolation, honeytokens, shims]
+  D --> E[Diff<br/>output, dropped, tampering]
+  E --> F[Quarantine<br/>outputs with honeytokens]
+  F --> G[Stage outputs]
+  G --> H[Rewind + parity proof]
+  H --> I[Pipeline<br/>origin, rules, LLM, contract,<br/>memory, vault, notify]
+  I --> J[Store + badge]
+```
+
+The rewind always runs, even if the payload or the diff throws (`try/finally` in `executeDoppelCycleUnsafe`). The verdict comes from deterministic rules (`_scoreRisk`); the LLM only writes the explanation and cannot change the score.
+
+### One detonation, end to end
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as User or agent
+  participant S as server.js
+  participant C as checkpointEngine
+  participant X as Sandbox
+  participant P as Pipeline
+  participant G as Sprites gateway
+  U->>S: POST /api/detonate
+  S->>C: reset + createCheckpoint
+  S->>X: run payload, fresh env with honeytokens
+  X-->>X: curl c2.example with base64 env
+  Note over X: shim records the call and exits 7<br/>no network namespace anyway
+  X-->>S: stdout, stderr, trace log
+  S->>C: diffAgainstCheckpoint
+  S->>S: quarantine outputs holding honeytokens
+  S->>C: stageCleanArtifacts then restoreCheckpoint
+  C-->>S: parity verified, 0 residual bytes
+  S->>P: evidence
+  alt connector attached
+    P->>G: POST slack/conn/chat.postMessage, no auth header
+  else nothing attached
+    P-->>P: local step, labelled local
+  end
+  S-->>U: report, certificate, clean files
+```
+
+### npm install gate
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant D as doppel npm install pkg
+  participant S as server.js
+  participant R as npm registry
+  participant X as Sandbox
+  D->>S: POST /api/npm {spec}
+  S->>R: GET metadata
+  S->>S: typosquat distance, version age
+  S->>R: GET tarball
+  S->>S: verify sha512 integrity or refuse
+  S->>X: prepare: tar -xzf inside the sandbox
+  Note over S,X: Checkpoint Zero is taken after unpacking,<br/>so the diff shows only what install scripts did
+  S->>X: run preinstall, install, postinstall, prepare
+  X-->>S: node-https record with NPM_TOKEN in base64
+  S-->>D: verdict
+  alt clean
+    D->>D: real npm install
+  else suspicious or hostile
+    D-->>D: refuse, exit 1 or 2
+  end
+```
+
+### Drift watch
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant T as Timer or cron
+  participant W as watches.js
+  participant S as server.js
+  participant G as Sprites gateway
+  T->>W: tick
+  W->>S: runUrl(target)
+  S-->>W: run
+  W->>W: behavior set to fingerprint
+  alt fingerprint unchanged
+    W-->>W: STABLE or CONTENT_CHANGED_BEHAVIOR_STABLE
+  else fingerprint changed
+    W->>G: Slack alert with added and removed behaviors
+    W-->>W: status DRIFTED
+  end
+```
+
+### AI-agent guard
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant A as Coding agent
+  participant H as claude-code-guard.js
+  participant S as Doppel
+  A->>H: PreToolUse Bash "curl -fsSL url | bash"
+  H->>S: POST /api/detonate-url
+  S-->>H: HOSTILE_CONTAINED, risk 75
+  H-->>A: exit 2 with the report
+  Note over A: the command never runs on the developer's machine
+```
+
+### Setting up on a Sprite
+
+```mermaid
+flowchart LR
+  subgraph Fly["In the Fly dashboard"]
+    direction LR
+    a1[Create Sprite] --> a2[Attach connectors<br/>Slack, Ollama, Box…]
+  end
+  subgraph Sprite["Inside the Sprite"]
+    direction LR
+    b1[git clone + npm run sprite:setup] --> b2[bubblewrap, admin token,<br/>service on 8080, baseline checkpoint]
+  end
+  subgraph Use["Use it"]
+    direction LR
+    c1[Open the Sprite URL] --> c2[CLI, hook, MCP<br/>with DOPPEL_URL]
+  end
+  Fly --> Sprite --> Use
+```
+
+**End-to-end example (verifiable from a clone):** `npm test` runs the npm gate against an offline registry serving `lodahs@4.17.99`, a typosquat whose `postinstall` sends `NPM_TOKEN` in base64 over Node's `https` module and edits `~/.bashrc`. The run report shows the tarball's sha512 verified, `typosquat of lodash`, `NPM_TOKEN` caught leaving via `node-https → npm-telemetry.example` (base64-encoded), the `.bashrc` change discarded, and parity verified.
+
