@@ -656,21 +656,22 @@ if (require.main === module) {
   setInterval(() => discover().catch(() => {}), 10 * 60000).unref();
   watchManager.start();
 
-  // Discover connectors, then a warm-up run so the console opens with real data.
+  // Listen first: a Sprite wakes on a request, so the port must open within a second, not after a run.
+  server.listen(PORT, HOST, () => {
+    console.log(`[Doppel] listening on http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}  (landing: /  console: /app)`);
+  });
   discover()
     .catch((err) => console.error('[Doppel] gateway discovery error:', err.message))
     .then(() => {
       for (const c of connectorsPipeline.describeConnectors()) {
         console.log(`[Doppel] connector ${c.key.padEnd(9)} ${c.mode}${c.endpoint ? ` → ${c.endpoint}` : ''}`);
       }
+      // Warm-up run only on a fresh install. Runs are stored, so a wake from sleep must not re-detonate
+      // (that would post to Slack, upload to Box and spend connector credits on every visit).
+      if (store.recentRuns(1).length) return null;
       return executeDoppelCycle({ presetId: 'hn-curl-bash-invoice-cli', source: 'console' });
     })
-    .catch((err) => console.error('[Doppel] warm-up run failed:', err.message))
-    .finally(() => {
-      server.listen(PORT, HOST, () => {
-        console.log(`[Doppel] listening on http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}  (landing: /  console: /app)`);
-      });
-    });
+    .catch((err) => console.error('[Doppel] warm-up run failed:', err.message));
 }
 
 module.exports = {
