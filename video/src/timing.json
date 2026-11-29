@@ -1,0 +1,1456 @@
+{
+ "fps": 30,
+ "totalFrames": 3210,
+ "bpm": 119.5,
+ "beats": [
+  6,
+  21,
+  36,
+  51,
+  66,
+  81,
+  96,
+  111,
+  126,
+  141,
+  156,
+  171,
+  186,
+  202,
+  217,
+  232,
+  247,
+  262,
+  277,
+  292,
+  307,
+  322,
+  337,
+  352,
+  367,
+  382,
+  397,
+  412,
+  427,
+  443,
+  458,
+  473,
+  488,
+  503,
+  518,
+  533,
+  548,
+  563,
+  578,
+  593,
+  608,
+  623,
+  638,
+  653,
+  668,
+  684,
+  699,
+  714,
+  729,
+  744,
+  759,
+  774,
+  789,
+  804,
+  819,
+  834,
+  849,
+  864,
+  879,
+  894,
+  909,
+  925,
+  940,
+  955,
+  970,
+  985,
+  1000,
+  1015,
+  1030,
+  1045,
+  1060,
+  1075,
+  1090,
+  1105,
+  1120,
+  1135,
+  1150,
+  1166,
+  1181,
+  1196,
+  1211,
+  1226,
+  1241,
+  1256,
+  1271,
+  1286,
+  1301,
+  1316,
+  1331,
+  1346,
+  1361,
+  1376,
+  1391,
+  1407,
+  1422,
+  1437,
+  1452,
+  1467,
+  1482,
+  1497,
+  1512,
+  1527,
+  1542,
+  1557,
+  1572,
+  1587,
+  1602,
+  1617,
+  1632,
+  1648,
+  1663,
+  1678,
+  1693,
+  1708,
+  1723,
+  1738,
+  1753,
+  1768,
+  1783,
+  1798,
+  1813,
+  1828,
+  1843,
+  1858,
+  1873,
+  1889,
+  1904,
+  1919,
+  1934,
+  1949,
+  1964,
+  1979,
+  1994,
+  2009,
+  2024,
+  2039,
+  2054,
+  2069,
+  2084,
+  2099,
+  2114,
+  2130,
+  2145,
+  2160,
+  2175,
+  2190,
+  2205,
+  2220,
+  2235,
+  2250,
+  2265,
+  2280,
+  2295,
+  2310,
+  2325,
+  2340,
+  2355,
+  2371,
+  2386,
+  2401,
+  2416,
+  2431,
+  2446,
+  2461,
+  2476,
+  2491,
+  2506,
+  2521,
+  2536,
+  2551,
+  2566,
+  2581,
+  2596,
+  2612,
+  2627,
+  2642,
+  2657,
+  2672,
+  2687,
+  2702,
+  2717,
+  2732,
+  2747,
+  2762,
+  2777,
+  2792,
+  2807,
+  2822,
+  2837,
+  2853,
+  2868,
+  2883,
+  2898,
+  2913,
+  2928,
+  2943,
+  2958,
+  2973,
+  2988,
+  3003,
+  3018,
+  3033,
+  3048,
+  3063,
+  3079,
+  3094,
+  3109,
+  3124,
+  3139,
+  3154,
+  3169,
+  3184,
+  3199
+ ],
+ "music": {
+  "file": "audio/music.mp3",
+  "source": "elevenlabs-music"
+ },
+ "scenes": [
+  {
+   "id": "open",
+   "from": 0,
+   "durationInFrames": 270,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "This is how a lot of software gets installed. One line, pasted into a terminal. And now your AI coding agent pastes it too.",
+     "file": "audio/vo/open_0.mp3",
+     "startFrame": 12,
+     "durationFrames": 237,
+     "words": [
+      {
+       "word": "This",
+       "start": 12,
+       "end": 18
+      },
+      {
+       "word": "is",
+       "start": 20,
+       "end": 22
+      },
+      {
+       "word": "how",
+       "start": 24,
+       "end": 28
+      },
+      {
+       "word": "a",
+       "start": 30,
+       "end": 31
+      },
+      {
+       "word": "lot",
+       "start": 33,
+       "end": 39
+      },
+      {
+       "word": "of",
+       "start": 40,
+       "end": 42
+      },
+      {
+       "word": "software",
+       "start": 43,
+       "end": 56
+      },
+      {
+       "word": "gets",
+       "start": 57,
+       "end": 61
+      },
+      {
+       "word": "installed.",
+       "start": 63,
+       "end": 79
+      },
+      {
+       "word": "One",
+       "start": 92,
+       "end": 100
+      },
+      {
+       "word": "line,",
+       "start": 102,
+       "end": 111
+      },
+      {
+       "word": "pasted",
+       "start": 112,
+       "end": 124
+      },
+      {
+       "word": "into",
+       "start": 125,
+       "end": 129
+      },
+      {
+       "word": "a",
+       "start": 131,
+       "end": 132
+      },
+      {
+       "word": "terminal.",
+       "start": 134,
+       "end": 151
+      },
+      {
+       "word": "And",
+       "start": 161,
+       "end": 166
+      },
+      {
+       "word": "now",
+       "start": 168,
+       "end": 172
+      },
+      {
+       "word": "your",
+       "start": 174,
+       "end": 178
+      },
+      {
+       "word": "AI",
+       "start": 180,
+       "end": 191
+      },
+      {
+       "word": "coding",
+       "start": 193,
+       "end": 204
+      },
+      {
+       "word": "agent",
+       "start": 205,
+       "end": 213
+      },
+      {
+       "word": "pastes",
+       "start": 215,
+       "end": 224
+      },
+      {
+       "word": "it",
+       "start": 226,
+       "end": 228
+      },
+      {
+       "word": "too.",
+       "start": 229,
+       "end": 249
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "problem",
+   "from": 270,
+   "durationInFrames": 330,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Once it runs, it can read every key on your machine, plant a backdoor in your shell, and quietly send it all home. You would never know.",
+     "file": "audio/vo/problem_0.mp3",
+     "startFrame": 282,
+     "durationFrames": 255,
+     "words": [
+      {
+       "word": "Once",
+       "start": 282,
+       "end": 290
+      },
+      {
+       "word": "it",
+       "start": 291,
+       "end": 294
+      },
+      {
+       "word": "runs,",
+       "start": 296,
+       "end": 307
+      },
+      {
+       "word": "it",
+       "start": 308,
+       "end": 310
+      },
+      {
+       "word": "can",
+       "start": 311,
+       "end": 314
+      },
+      {
+       "word": "read",
+       "start": 316,
+       "end": 321
+      },
+      {
+       "word": "every",
+       "start": 323,
+       "end": 332
+      },
+      {
+       "word": "key",
+       "start": 334,
+       "end": 338
+      },
+      {
+       "word": "on",
+       "start": 339,
+       "end": 341
+      },
+      {
+       "word": "your",
+       "start": 342,
+       "end": 345
+      },
+      {
+       "word": "machine,",
+       "start": 346,
+       "end": 364
+      },
+      {
+       "word": "plant",
+       "start": 377,
+       "end": 386
+      },
+      {
+       "word": "a",
+       "start": 388,
+       "end": 389
+      },
+      {
+       "word": "backdoor",
+       "start": 392,
+       "end": 406
+      },
+      {
+       "word": "in",
+       "start": 407,
+       "end": 408
+      },
+      {
+       "word": "your",
+       "start": 409,
+       "end": 413
+      },
+      {
+       "word": "shell,",
+       "start": 414,
+       "end": 429
+      },
+      {
+       "word": "and",
+       "start": 430,
+       "end": 435
+      },
+      {
+       "word": "quietly",
+       "start": 437,
+       "end": 453
+      },
+      {
+       "word": "send",
+       "start": 455,
+       "end": 460
+      },
+      {
+       "word": "it",
+       "start": 462,
+       "end": 464
+      },
+      {
+       "word": "all",
+       "start": 465,
+       "end": 469
+      },
+      {
+       "word": "home.",
+       "start": 471,
+       "end": 482
+      },
+      {
+       "word": "You",
+       "start": 497,
+       "end": 501
+      },
+      {
+       "word": "would",
+       "start": 502,
+       "end": 507
+      },
+      {
+       "word": "never",
+       "start": 510,
+       "end": 518
+      },
+      {
+       "word": "know.",
+       "start": 520,
+       "end": 537
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "turn",
+   "from": 600,
+   "durationInFrames": 210,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Meet Doppel. A stunt double for sketchy code, living on a Fly Sprite.",
+     "file": "audio/vo/turn_0.mp3",
+     "startFrame": 612,
+     "durationFrames": 152,
+     "words": [
+      {
+       "word": "Meet",
+       "start": 612,
+       "end": 621
+      },
+      {
+       "word": "Doppel.",
+       "start": 622,
+       "end": 641
+      },
+      {
+       "word": "A",
+       "start": 652,
+       "end": 654
+      },
+      {
+       "word": "stunt",
+       "start": 657,
+       "end": 665
+      },
+      {
+       "word": "double",
+       "start": 667,
+       "end": 677
+      },
+      {
+       "word": "for",
+       "start": 678,
+       "end": 681
+      },
+      {
+       "word": "sketchy",
+       "start": 683,
+       "end": 693
+      },
+      {
+       "word": "code,",
+       "start": 695,
+       "end": 709
+      },
+      {
+       "word": "living",
+       "start": 717,
+       "end": 725
+      },
+      {
+       "word": "on",
+       "start": 727,
+       "end": 728
+      },
+      {
+       "word": "a",
+       "start": 729,
+       "end": 730
+      },
+      {
+       "word": "Fly",
+       "start": 732,
+       "end": 739
+      },
+      {
+       "word": "Sprite.",
+       "start": 742,
+       "end": 764
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sprite",
+   "from": 810,
+   "durationInFrames": 360,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Doppel runs it on its own Linux computer. No network. None of your files. No real keys. Then it rewinds the workspace, byte for byte.",
+     "file": "audio/vo/sprite_0.mp3",
+     "startFrame": 822,
+     "durationFrames": 293,
+     "words": [
+      {
+       "word": "Doppel",
+       "start": 822,
+       "end": 834
+      },
+      {
+       "word": "runs",
+       "start": 835,
+       "end": 841
+      },
+      {
+       "word": "it",
+       "start": 843,
+       "end": 844
+      },
+      {
+       "word": "on",
+       "start": 846,
+       "end": 847
+      },
+      {
+       "word": "its",
+       "start": 848,
+       "end": 852
+      },
+      {
+       "word": "own",
+       "start": 853,
+       "end": 857
+      },
+      {
+       "word": "Linux",
+       "start": 858,
+       "end": 865
+      },
+      {
+       "word": "computer.",
+       "start": 867,
+       "end": 883
+      },
+      {
+       "word": "No",
+       "start": 896,
+       "end": 900
+      },
+      {
+       "word": "network.",
+       "start": 903,
+       "end": 918
+      },
+      {
+       "word": "None",
+       "start": 928,
+       "end": 933
+      },
+      {
+       "word": "of",
+       "start": 933,
+       "end": 935
+      },
+      {
+       "word": "your",
+       "start": 936,
+       "end": 939
+      },
+      {
+       "word": "files.",
+       "start": 940,
+       "end": 955
+      },
+      {
+       "word": "No",
+       "start": 967,
+       "end": 971
+      },
+      {
+       "word": "real",
+       "start": 974,
+       "end": 979
+      },
+      {
+       "word": "keys.",
+       "start": 981,
+       "end": 999
+      },
+      {
+       "word": "Then",
+       "start": 1014,
+       "end": 1019
+      },
+      {
+       "word": "it",
+       "start": 1021,
+       "end": 1023
+      },
+      {
+       "word": "rewinds",
+       "start": 1025,
+       "end": 1040
+      },
+      {
+       "word": "the",
+       "start": 1041,
+       "end": 1043
+      },
+      {
+       "word": "workspace,",
+       "start": 1045,
+       "end": 1067
+      },
+      {
+       "word": "byte",
+       "start": 1078,
+       "end": 1087
+      },
+      {
+       "word": "for",
+       "start": 1088,
+       "end": 1092
+      },
+      {
+       "word": "byte.",
+       "start": 1094,
+       "end": 1115
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "honey",
+   "from": 1170,
+   "durationInFrames": 390,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Where your keys would be, it plants fakes. This installer grabbed six of them and tried to send them out. Every one was caught, and the backdoor was rewound.",
+     "file": "audio/vo/honey_0.mp3",
+     "startFrame": 1182,
+     "durationFrames": 261,
+     "words": [
+      {
+       "word": "Where",
+       "start": 1182,
+       "end": 1189
+      },
+      {
+       "word": "your",
+       "start": 1190,
+       "end": 1194
+      },
+      {
+       "word": "keys",
+       "start": 1196,
+       "end": 1203
+      },
+      {
+       "word": "would",
+       "start": 1204,
+       "end": 1208
+      },
+      {
+       "word": "be,",
+       "start": 1209,
+       "end": 1218
+      },
+      {
+       "word": "it",
+       "start": 1220,
+       "end": 1224
+      },
+      {
+       "word": "plants",
+       "start": 1226,
+       "end": 1235
+      },
+      {
+       "word": "fakes.",
+       "start": 1236,
+       "end": 1253
+      },
+      {
+       "word": "This",
+       "start": 1264,
+       "end": 1270
+      },
+      {
+       "word": "installer",
+       "start": 1272,
+       "end": 1287
+      },
+      {
+       "word": "grabbed",
+       "start": 1289,
+       "end": 1297
+      },
+      {
+       "word": "six",
+       "start": 1298,
+       "end": 1304
+      },
+      {
+       "word": "of",
+       "start": 1306,
+       "end": 1307
+      },
+      {
+       "word": "them",
+       "start": 1309,
+       "end": 1313
+      },
+      {
+       "word": "and",
+       "start": 1315,
+       "end": 1317
+      },
+      {
+       "word": "tried",
+       "start": 1318,
+       "end": 1324
+      },
+      {
+       "word": "to",
+       "start": 1325,
+       "end": 1327
+      },
+      {
+       "word": "send",
+       "start": 1328,
+       "end": 1332
+      },
+      {
+       "word": "them",
+       "start": 1334,
+       "end": 1337
+      },
+      {
+       "word": "out.",
+       "start": 1338,
+       "end": 1347
+      },
+      {
+       "word": "Every",
+       "start": 1361,
+       "end": 1368
+      },
+      {
+       "word": "one",
+       "start": 1369,
+       "end": 1373
+      },
+      {
+       "word": "was",
+       "start": 1374,
+       "end": 1377
+      },
+      {
+       "word": "caught,",
+       "start": 1379,
+       "end": 1390
+      },
+      {
+       "word": "and",
+       "start": 1391,
+       "end": 1394
+      },
+      {
+       "word": "the",
+       "start": 1396,
+       "end": 1398
+      },
+      {
+       "word": "backdoor",
+       "start": 1399,
+       "end": 1410
+      },
+      {
+       "word": "was",
+       "start": 1412,
+       "end": 1415
+      },
+      {
+       "word": "rewound.",
+       "start": 1417,
+       "end": 1443
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "npm",
+   "from": 1560,
+   "durationInFrames": 360,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Before a package touches your project, Doppel runs its install scripts. This one hid a stolen token inside its build report. Quarantined, never released.",
+     "file": "audio/vo/npm_0.mp3",
+     "startFrame": 1572,
+     "durationFrames": 289,
+     "words": [
+      {
+       "word": "Before",
+       "start": 1572,
+       "end": 1583
+      },
+      {
+       "word": "a",
+       "start": 1584,
+       "end": 1585
+      },
+      {
+       "word": "package",
+       "start": 1586,
+       "end": 1597
+      },
+      {
+       "word": "touches",
+       "start": 1598,
+       "end": 1606
+      },
+      {
+       "word": "your",
+       "start": 1607,
+       "end": 1610
+      },
+      {
+       "word": "project,",
+       "start": 1612,
+       "end": 1629
+      },
+      {
+       "word": "Doppel",
+       "start": 1642,
+       "end": 1652
+      },
+      {
+       "word": "runs",
+       "start": 1653,
+       "end": 1659
+      },
+      {
+       "word": "its",
+       "start": 1660,
+       "end": 1664
+      },
+      {
+       "word": "install",
+       "start": 1665,
+       "end": 1674
+      },
+      {
+       "word": "scripts.",
+       "start": 1675,
+       "end": 1689
+      },
+      {
+       "word": "This",
+       "start": 1702,
+       "end": 1708
+      },
+      {
+       "word": "one",
+       "start": 1710,
+       "end": 1714
+      },
+      {
+       "word": "hid",
+       "start": 1715,
+       "end": 1719
+      },
+      {
+       "word": "a",
+       "start": 1720,
+       "end": 1720
+      },
+      {
+       "word": "stolen",
+       "start": 1722,
+       "end": 1731
+      },
+      {
+       "word": "token",
+       "start": 1732,
+       "end": 1741
+      },
+      {
+       "word": "inside",
+       "start": 1742,
+       "end": 1751
+      },
+      {
+       "word": "its",
+       "start": 1752,
+       "end": 1754
+      },
+      {
+       "word": "build",
+       "start": 1756,
+       "end": 1761
+      },
+      {
+       "word": "report.",
+       "start": 1762,
+       "end": 1776
+      },
+      {
+       "word": "Quarantined,",
+       "start": 1797,
+       "end": 1822
+      },
+      {
+       "word": "never",
+       "start": 1828,
+       "end": 1835
+      },
+      {
+       "word": "released.",
+       "start": 1837,
+       "end": 1860
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "drift",
+   "from": 1920,
+   "durationInFrames": 420,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "And it keeps watching. When an installer you trusted turns malicious, its behavior changes. Doppel notices, and tells you in Slack.",
+     "file": "audio/vo/drift_0.mp3",
+     "startFrame": 1932,
+     "durationFrames": 251,
+     "words": [
+      {
+       "word": "And",
+       "start": 1932,
+       "end": 1937
+      },
+      {
+       "word": "it",
+       "start": 1938,
+       "end": 1940
+      },
+      {
+       "word": "keeps",
+       "start": 1942,
+       "end": 1952
+      },
+      {
+       "word": "watching.",
+       "start": 1954,
+       "end": 1970
+      },
+      {
+       "word": "When",
+       "start": 1984,
+       "end": 1989
+      },
+      {
+       "word": "an",
+       "start": 1990,
+       "end": 1992
+      },
+      {
+       "word": "installer",
+       "start": 1994,
+       "end": 2010
+      },
+      {
+       "word": "you",
+       "start": 2011,
+       "end": 2014
+      },
+      {
+       "word": "trusted",
+       "start": 2016,
+       "end": 2027
+      },
+      {
+       "word": "turns",
+       "start": 2028,
+       "end": 2036
+      },
+      {
+       "word": "malicious,",
+       "start": 2038,
+       "end": 2058
+      },
+      {
+       "word": "its",
+       "start": 2064,
+       "end": 2069
+      },
+      {
+       "word": "behavior",
+       "start": 2071,
+       "end": 2082
+      },
+      {
+       "word": "changes.",
+       "start": 2084,
+       "end": 2102
+      },
+      {
+       "word": "Doppel",
+       "start": 2115,
+       "end": 2126
+      },
+      {
+       "word": "notices,",
+       "start": 2127,
+       "end": 2141
+      },
+      {
+       "word": "and",
+       "start": 2142,
+       "end": 2144
+      },
+      {
+       "word": "tells",
+       "start": 2146,
+       "end": 2151
+      },
+      {
+       "word": "you",
+       "start": 2152,
+       "end": 2155
+      },
+      {
+       "word": "in",
+       "start": 2156,
+       "end": 2158
+      },
+      {
+       "word": "Slack.",
+       "start": 2159,
+       "end": 2183
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "keys",
+   "from": 2340,
+   "durationInFrames": 330,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Every partner call goes through Sprites Connectors. Apify, Gemini, Pinecone, Box and Slack, with zero API keys inside the machine.",
+     "file": "audio/vo/keys_0.mp3",
+     "startFrame": 2352,
+     "durationFrames": 303,
+     "words": [
+      {
+       "word": "Every",
+       "start": 2352,
+       "end": 2361
+      },
+      {
+       "word": "partner",
+       "start": 2363,
+       "end": 2372
+      },
+      {
+       "word": "call",
+       "start": 2374,
+       "end": 2379
+      },
+      {
+       "word": "goes",
+       "start": 2381,
+       "end": 2387
+      },
+      {
+       "word": "through",
+       "start": 2388,
+       "end": 2394
+      },
+      {
+       "word": "Sprites",
+       "start": 2395,
+       "end": 2406
+      },
+      {
+       "word": "Connectors.",
+       "start": 2407,
+       "end": 2427
+      },
+      {
+       "word": "Apify,",
+       "start": 2439,
+       "end": 2464
+      },
+      {
+       "word": "Gemini,",
+       "start": 2469,
+       "end": 2489
+      },
+      {
+       "word": "Pinecone,",
+       "start": 2493,
+       "end": 2518
+      },
+      {
+       "word": "Box",
+       "start": 2528,
+       "end": 2539
+      },
+      {
+       "word": "and",
+       "start": 2540,
+       "end": 2543
+      },
+      {
+       "word": "Slack,",
+       "start": 2545,
+       "end": 2561
+      },
+      {
+       "word": "with",
+       "start": 2573,
+       "end": 2579
+      },
+      {
+       "word": "zero",
+       "start": 2580,
+       "end": 2592
+      },
+      {
+       "word": "API",
+       "start": 2595,
+       "end": 2607
+      },
+      {
+       "word": "keys",
+       "start": 2609,
+       "end": 2618
+      },
+      {
+       "word": "inside",
+       "start": 2619,
+       "end": 2629
+      },
+      {
+       "word": "the",
+       "start": 2630,
+       "end": 2632
+      },
+      {
+       "word": "machine.",
+       "start": 2633,
+       "end": 2654
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "agent",
+   "from": 2670,
+   "durationInFrames": 300,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "It guards your AI agent too. A Claude Code hook sends every curl pipe bash to Doppel first. Hostile means blocked.",
+     "file": "audio/vo/agent_0.mp3",
+     "startFrame": 2682,
+     "durationFrames": 230,
+     "words": [
+      {
+       "word": "It",
+       "start": 2682,
+       "end": 2686
+      },
+      {
+       "word": "guards",
+       "start": 2688,
+       "end": 2694
+      },
+      {
+       "word": "your",
+       "start": 2695,
+       "end": 2698
+      },
+      {
+       "word": "AI",
+       "start": 2700,
+       "end": 2712
+      },
+      {
+       "word": "agent",
+       "start": 2713,
+       "end": 2721
+      },
+      {
+       "word": "too.",
+       "start": 2722,
+       "end": 2733
+      },
+      {
+       "word": "A",
+       "start": 2743,
+       "end": 2745
+      },
+      {
+       "word": "Claude",
+       "start": 2747,
+       "end": 2757
+      },
+      {
+       "word": "Code",
+       "start": 2758,
+       "end": 2767
+      },
+      {
+       "word": "hook",
+       "start": 2768,
+       "end": 2774
+      },
+      {
+       "word": "sends",
+       "start": 2776,
+       "end": 2783
+      },
+      {
+       "word": "every",
+       "start": 2786,
+       "end": 2796
+      },
+      {
+       "word": "curl",
+       "start": 2797,
+       "end": 2804
+      },
+      {
+       "word": "pipe",
+       "start": 2805,
+       "end": 2812
+      },
+      {
+       "word": "bash",
+       "start": 2813,
+       "end": 2821
+      },
+      {
+       "word": "to",
+       "start": 2822,
+       "end": 2824
+      },
+      {
+       "word": "Doppel",
+       "start": 2825,
+       "end": 2836
+      },
+      {
+       "word": "first.",
+       "start": 2837,
+       "end": 2852
+      },
+      {
+       "word": "Hostile",
+       "start": 2865,
+       "end": 2878
+      },
+      {
+       "word": "means",
+       "start": 2879,
+       "end": 2886
+      },
+      {
+       "word": "blocked.",
+       "start": 2888,
+       "end": 2912
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "close",
+   "from": 2970,
+   "durationInFrames": 240,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Don't run it. Send the double. Doppel, on Fly Sprites.",
+     "file": "audio/vo/close_0.mp3",
+     "startFrame": 2982,
+     "durationFrames": 99,
+     "words": [
+      {
+       "word": "Don't",
+       "start": 2982,
+       "end": 2991
+      },
+      {
+       "word": "run",
+       "start": 2992,
+       "end": 2997
+      },
+      {
+       "word": "it.",
+       "start": 2998,
+       "end": 3004
+      },
+      {
+       "word": "Send",
+       "start": 3008,
+       "end": 3015
+      },
+      {
+       "word": "the",
+       "start": 3016,
+       "end": 3018
+      },
+      {
+       "word": "double.",
+       "start": 3020,
+       "end": 3029
+      },
+      {
+       "word": "Doppel,",
+       "start": 3029,
+       "end": 3043
+      },
+      {
+       "word": "on",
+       "start": 3044,
+       "end": 3047
+      },
+      {
+       "word": "Fly",
+       "start": 3049,
+       "end": 3055
+      },
+      {
+       "word": "Sprites.",
+       "start": 3057,
+       "end": 3081
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

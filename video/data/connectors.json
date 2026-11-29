@@ -1,0 +1,130 @@
+{
+ "at": "2026-11-29T10:05:34.945Z",
+ "discovered": {
+  "at": "2026-11-29T10:03:30.625Z",
+  "error": null,
+  "connectors": [
+   {
+    "provider": "apify",
+    "label": "apify",
+    "base": "https://api.sprites.dev/v1/gateway/apify/4PDLD96vz46ShnxH5XRCaQ"
+   },
+   {
+    "provider": "box",
+    "label": "box (mrnetwork)",
+    "base": "https://api.sprites.dev/v1/gateway/box/M03rAsi2jx3Q8Qn0qtIfJA"
+   },
+   {
+    "provider": "slack_bot",
+    "label": "doppel alerts",
+    "base": "https://api.sprites.dev/v1/gateway/slack_bot/yWd9w-SFAVE9mwyjWKjmDA"
+   },
+   {
+    "provider": "gemini",
+    "label": "google gemini",
+    "base": "https://api.sprites.dev/v1/gateway/gemini/zOkAZvae1eWV-EBLTnTJLQ"
+   },
+   {
+    "provider": "ollama",
+    "label": "ollama",
+    "base": "https://api.sprites.dev/v1/gateway/ollama/OwgAVj9yAEC4GyKfFQn-Uw"
+   },
+   {
+    "provider": "pinecone",
+    "label": "pinecone",
+    "base": "https://api.sprites.dev/v1/gateway/pinecone/kMEMFFvyH005fu-vX375ug"
+   }
+  ],
+  "mapped": [
+   "OLLAMA",
+   "SLACK",
+   "BOX",
+   "PINECONE",
+   "APIFY",
+   "GEMINI"
+  ]
+ },
+ "steps": [
+  {
+   "key": "apify",
+   "partner": "Apify",
+   "mode": "gateway"
+  },
+  {
+   "key": "ollama",
+   "partner": "Ollama · Gemini",
+   "mode": "gateway"
+  },
+  {
+   "key": "typesafe",
+   "partner": "TypeSafe-style contract",
+   "mode": "local"
+  },
+  {
+   "key": "pinecone",
+   "partner": "Pinecone",
+   "mode": "gateway"
+  },
+  {
+   "key": "box",
+   "partner": "Box",
+   "mode": "gateway"
+  },
+  {
+   "key": "slack",
+   "partner": "Slack",
+   "mode": "gateway"
+  }
+ ],
+ "runId": "run_mx1oalsv_042a",
+ "trace": [
+  {
+   "id": "apify",
+   "partner": "Apify",
+   "mode": "gateway",
+   "http": 201,
+   "ms": 0,
+   "endpoint": "https://api.sprites.dev/v1/gateway/apify/…/v2/actors/apify~rag-web-browser/runs?waitForFinish=60"
+  },
+  {
+   "id": "ollama",
+   "partner": "Google Gemini (after ollama:gpt-oss:20b failed)",
+   "mode": "gateway",
+   "http": 200,
+   "ms": 5419,
+   "endpoint": "https://api.sprites.dev/v1/gateway/gemini/…/v1beta/models/gemini-3.1-flash-lite:generateContent"
+  },
+  {
+   "id": "typesafe",
+   "partner": "TypeSafe-style contract",
+   "mode": "local",
+   "http": null,
+   "ms": 0,
+   "endpoint": ""
+  },
+  {
+   "id": "pinecone",
+   "partner": "Pinecone",
+   "mode": "gateway",
+   "http": 200,
+   "ms": 2063,
+   "endpoint": "https://api.sprites.dev/v1/gateway/pinecone/…/indexes/doppel-memory/query"
+  },
+  {
+   "id": "box",
+   "partner": "Box",
+   "mode": "gateway",
+   "http": 201,
+   "ms": 2422,
+   "endpoint": "https://api.sprites.dev/v1/gateway/box/…/upload/files/content"
+  },
+  {
+   "id": "slack",
+   "partner": "Slack",
+   "mode": "gateway",
+   "http": 200,
+   "ms": 168,
+   "endpoint": "https://api.sprites.dev/v1/gateway/slack_bot/…/chat.postMessage"
+  }
+ ]
+}

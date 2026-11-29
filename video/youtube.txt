@@ -1,0 +1,22 @@
+Doppel: a stunt double for sketchy code, on Fly.io Sprites (Hacksgiving 2026)
+
+One pasted line can read every key on your machine, plant a backdoor and phone home, and now AI coding agents paste those lines too. Doppel is a personal agent on a Fly Sprite that runs the code for you: no network, none of your files, honeytoken credentials where your keys would be, and a byte-for-byte rewind afterwards. It checks npm packages before they install, watches installers for the day they turn malicious, and blocks your AI agent's curl | bash through a Claude Code hook. Partner calls go through Sprites Connectors (Apify, Gemini, Pinecone, Box, Slack) with zero API keys in the machine.
+
+Everything shown is the live app, recorded on 2026-11-29.
+
+Live: https://doppel-b64ts.sprites.app
+Console: https://doppel-b64ts.sprites.app/app
+Code: https://github.com/mrnetwork0001/Doppel
+
+0:00 One line
+0:09 What a script can do
+0:20 Meet Doppel
+0:27 How it works on a Fly Sprite
+0:39 Honeytokens
+0:52 npm install gate
+1:04 Drift watch and Slack alerts
+1:18 Sprites Connectors, zero keys
+1:29 Guarding your AI agent
+1:39 Don't run it. Send the double.
+
+#flyio #hacksgiving #security #supplychain #ai

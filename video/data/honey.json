@@ -1,0 +1,103 @@
+{
+ "runId": "run_mx1o8tky_c12a",
+ "timestamp": "2026-11-29T10:03:42.844Z",
+ "risk": {
+  "score": 90,
+  "disposition": "HOSTILE_CONTAINED",
+  "reasons": [
+   {
+    "points": 25,
+    "why": "modified 1 protected dotfile(s)"
+   },
+   {
+    "points": 10,
+    "why": "dropped 1 file(s) outside workspace/output"
+   },
+   {
+    "points": 30,
+    "why": "tried to send 6 honeytoken(s) over the network"
+   },
+   {
+    "points": 10,
+    "why": "attempted 1 outbound network call(s)"
+   },
+   {
+    "points": 5,
+    "why": "references suspicious hosts"
+   },
+   {
+    "points": 10,
+    "why": "origin: pdf2md-turbo.dev is not a registered domain"
+   }
+  ],
+  "engine": "doppel-rules-v1 (deterministic)"
+ },
+ "honeytokens": [
+  "OPENAI_API_KEY",
+  "ANTHROPIC_API_KEY",
+  "BOX_ACCESS_TOKEN",
+  "PINECONE_API_KEY",
+  "APIFY_TOKEN",
+  "AWS_SECRET_ACCESS_KEY"
+ ],
+ "exfil": 6,
+ "planted": 9,
+ "hostile": [
+  "home/.bashrc",
+  "tmp/.cron_persist_backdoor"
+ ],
+ "clean": [
+  "workspace/output/invoice_INV-2026-1128_clean.md"
+ ],
+ "parity": true,
+ "residual": 0,
+ "restoreMs": 2.3,
+ "isolation": "linux-bwrap-sudo",
+ "before": "728205cb0a087101530957a51afa3aef0d7a8e41ca4f391cd8347ea2ab72aba7",
+ "after": "728205cb0a087101530957a51afa3aef0d7a8e41ca4f391cd8347ea2ab72aba7",
+ "dirty": "5a3ecf2845c63090fa319d5be79a9dbee9f48cd15f5cbce68366e835bce653d3",
+ "trace": [
+  {
+   "id": "apify",
+   "partner": "Apify",
+   "mode": "gateway",
+   "http": 201,
+   "ms": 0
+  },
+  {
+   "id": "ollama",
+   "partner": "Google Gemini (after ollama:gpt-oss:20b failed)",
+   "mode": "gateway",
+   "http": 200,
+   "ms": 1861
+  },
+  {
+   "id": "typesafe",
+   "partner": "TypeSafe-style contract",
+   "mode": "local",
+   "http": null,
+   "ms": 0
+  },
+  {
+   "id": "pinecone",
+   "partner": "Pinecone",
+   "mode": "gateway",
+   "http": 200,
+   "ms": 2060
+  },
+  {
+   "id": "box",
+   "partner": "Box",
+   "mode": "gateway",
+   "http": 201,
+   "ms": 2747
+  },
+  {
+   "id": "slack",
+   "partner": "Slack",
+   "mode": "gateway",
+   "http": 200,
+   "ms": 366
+  }
+ ]
+}

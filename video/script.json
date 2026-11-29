@@ -1,0 +1,83 @@
+{
+  "title": "Doppel: a stunt double for sketchy code",
+  "model": "eleven_multilingual_v2",
+  "voices": {
+    "narrator": {
+      "name": "Brian",
+      "id": "nPczCjzI2devNBz1zQrb",
+      "settings": { "stability": 0.5, "similarity_boost": 0.8, "style": 0.2, "use_speaker_boost": true }
+    }
+  },
+  "scenes": [
+    {
+      "id": "open",
+      "seconds": 9,
+      "lines": [
+        { "voice": "narrator", "text": "This is how a lot of software gets installed. One line, pasted into a terminal. And now your AI coding agent pastes it too." }
+      ]
+    },
+    {
+      "id": "problem",
+      "seconds": 11,
+      "lines": [
+        { "voice": "narrator", "text": "Once it runs, it can read every key on your machine, plant a backdoor in your shell, and quietly send it all home. You would never know." }
+      ]
+    },
+    {
+      "id": "turn",
+      "seconds": 7,
+      "lines": [
+        { "voice": "narrator", "text": "Meet Doppel. A stunt double for sketchy code, living on a Fly Sprite.", "say": "Meet Dopple. A stunt double for sketchy code, living on a Fly Sprite." }
+      ]
+    },
+    {
+      "id": "sprite",
+      "seconds": 12,
+      "lines": [
+        { "voice": "narrator", "text": "Doppel runs it on its own Linux computer. No network. None of your files. No real keys. Then it rewinds the workspace, byte for byte.", "say": "Dopple runs it on its own Linux computer. No network. None of your files. No real keys. Then it rewinds the workspace, byte for byte." }
+      ]
+    },
+    {
+      "id": "honey",
+      "seconds": 13,
+      "lines": [
+        { "voice": "narrator", "text": "Where your keys would be, it plants fakes. This installer grabbed six of them and tried to send them out. Every one was caught, and the backdoor was rewound." }
+      ]
+    },
+    {
+      "id": "npm",
+      "seconds": 12,
+      "lines": [
+        { "voice": "narrator", "text": "Before a package touches your project, Doppel runs its install scripts. This one hid a stolen token inside its build report. Quarantined, never released.", "say": "Before a package touches your project, Dopple runs its install scripts. This one hid a stolen token inside its build report. Quarantined, never released." }
+      ]
+    },
+    {
+      "id": "drift",
+      "seconds": 14,
+      "lines": [
+        { "voice": "narrator", "text": "And it keeps watching. When an installer you trusted turns malicious, its behavior changes. Doppel notices, and tells you in Slack.", "say": "And it keeps watching. When an installer you trusted turns malicious, its behavior changes. Dopple notices, and tells you in Slack." }
+      ]
+    },
+    {
+      "id": "keys",
+      "seconds": 11,
+      "lines": [
+        { "voice": "narrator", "text": "Every partner call goes through Sprites Connectors. Apify, Gemini, Pinecone, Box and Slack, with zero API keys inside the machine." }
+      ]
+    },
+    {
+      "id": "agent",
+      "seconds": 10,
+      "lines": [
+        { "voice": "narrator", "text": "It guards your AI agent too. A Claude Code hook sends every curl pipe bash to Doppel first. Hostile means blocked.", "say": "It guards your AI agent too. A Claude Code hook sends every curl pipe bash to Dopple first. Hostile means blocked." }
+      ]
+    },
+    {
+      "id": "close",
+      "seconds": 8,
+      "lines": [
+        { "voice": "narrator", "text": "Don't run it. Send the double. Doppel, on Fly Sprites.", "say": "Don't run it. Send the double. Dopple, on Fly Sprites." }
+      ]
+    }
+  ]
+}

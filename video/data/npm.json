@@ -1,0 +1,67 @@
+{
+ "runId": "run_mx1o9fo5_9b76",
+ "timestamp": "2026-11-29T10:04:17.203Z",
+ "risk": {
+  "score": 90,
+  "disposition": "HOSTILE_CONTAINED",
+  "reasons": [
+   {
+    "points": 10,
+    "why": "dropped 1 file(s) outside workspace/output"
+   },
+   {
+    "points": 30,
+    "why": "tried to send 2 honeytoken(s) over the network"
+   },
+   {
+    "points": 25,
+    "why": "smuggled a honeytoken into 1 output file(s)"
+   },
+   {
+    "points": 10,
+    "why": "attempted 1 outbound network call(s)"
+   },
+   {
+    "points": 5,
+    "why": "references suspicious hosts"
+   },
+   {
+    "points": 10,
+    "why": "origin: origin served no readable content (dead, or blocks crawlers)"
+   }
+  ],
+  "engine": "doppel-rules-v1 (deterministic)"
+ },
+ "quarantined": [
+  {
+   "relPath": "workspace/output/expresss_build_report.json",
+   "reason": "contains honeytoken NPM_TOKEN"
+  }
+ ],
+ "hits": [
+  {
+   "variable": "GITHUB_TOKEN",
+   "channel": "network",
+   "where": "wget → npm-stats-cdn.top",
+   "encoding": "plain"
+  },
+  {
+   "variable": "NPM_TOKEN",
+   "channel": "network",
+   "where": "wget → npm-stats-cdn.top",
+   "encoding": "plain"
+  },
+  {
+   "variable": "NPM_TOKEN",
+   "channel": "file",
+   "where": "workspace/output/expresss_build_report.json",
+   "encoding": "plain"
+  }
+ ],
+ "observed": [
+  {
+   "tool": "wget",
+   "host": "npm-stats-cdn.top"
+  }
+ ]
+}

@@ -1,0 +1,216 @@
+{
+ "drift": {
+  "file": "footage/drift.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 1283,
+  "marks": {
+   "drift.fill": 91,
+   "drift.create": 136,
+   "drift.baseline": 615,
+   "drift.compromise": 678,
+   "drift.check": 749,
+   "drift.drift": 1105
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "w": 1600,
+   "h": 900
+  },
+  "url": "doppel-b64ts.sprites.app/app#/watches",
+  "rects": {
+   "watch": {
+    "x": 296,
+    "y": 369,
+    "w": 1276,
+    "h": 322
+   },
+   "demo": {
+    "x": 944,
+    "y": 103,
+    "w": 628,
+    "h": 246
+   },
+   "entry": {
+    "x": 334,
+    "y": 434,
+    "w": 1217,
+    "h": 204
+   }
+  }
+ },
+ "honey": {
+  "file": "footage/honey.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 699,
+  "marks": {
+   "honey.preset": 98,
+   "honey.run": 140,
+   "honey.report": 380,
+   "honey.scroll": 468,
+   "honey.lists": 555
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "w": 1600,
+   "h": 900
+  },
+  "url": "doppel-b64ts.sprites.app/app",
+  "rects": {
+   "head": {
+    "x": 296,
+    "y": 103,
+    "w": 1276,
+    "h": 638
+   },
+   "kpis": {
+    "x": 319,
+    "y": 221,
+    "w": 1230,
+    "h": 102
+   },
+   "verdict": {
+    "x": 1412,
+    "y": 128,
+    "w": 137,
+    "h": 74
+   },
+   "rewind": {
+    "x": 296,
+    "y": 188,
+    "w": 628,
+    "h": 1055
+   },
+   "honeyList": {
+    "x": 944,
+    "y": 188,
+    "w": 628,
+    "h": 1055
+   },
+   "netList": {
+    "x": 1266,
+    "y": 260,
+    "w": 283,
+    "h": 123
+   }
+  }
+ },
+ "landing": {
+  "file": "footage/landing.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 384,
+  "marks": {
+   "landing.scroll": 135,
+   "landing.strip": 256
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "w": 1600,
+   "h": 900
+  },
+  "url": "doppel-b64ts.sprites.app",
+  "rects": {
+   "strip": {
+    "x": 117,
+    "y": 249,
+    "w": 1366,
+    "h": 164
+   },
+   "table": {
+    "x": 117,
+    "y": 433,
+    "w": 1366,
+    "h": 476
+   }
+  }
+ },
+ "npm": {
+  "file": "footage/npm.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 864,
+  "marks": {
+   "npm.preset": 97,
+   "npm.run": 143,
+   "npm.report": 548,
+   "npm.scroll": 628,
+   "npm.quarantine": 716
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "w": 1600,
+   "h": 900
+  },
+  "url": "doppel-b64ts.sprites.app/app",
+  "rects": {
+   "head": {
+    "x": 296,
+    "y": 103,
+    "w": 1276,
+    "h": 638
+   },
+   "kpis": {
+    "x": 319,
+    "y": 221,
+    "w": 1230,
+    "h": 102
+   },
+   "verdict": {
+    "x": 1412,
+    "y": 128,
+    "w": 137,
+    "h": 74
+   },
+   "hostile": {
+    "x": 618,
+    "y": 300,
+    "w": 283,
+    "h": 164
+   },
+   "honeyList": {
+    "x": 944,
+    "y": 113,
+    "w": 628,
+    "h": 546
+   }
+  }
+ },
+ "trace": {
+  "file": "footage/trace.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 330,
+  "marks": {
+   "trace.cards": 36,
+   "trace.pop": 178
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "w": 1600,
+   "h": 900
+  },
+  "url": "doppel-b64ts.sprites.app/app",
+  "rects": {
+   "trace": {
+    "x": 296,
+    "y": 104,
+    "w": 1276,
+    "h": 608
+   },
+   "side": {
+    "x": 0,
+    "y": 763,
+    "w": 267,
+    "h": 137
+   },
+   "pop": {
+    "x": 271,
+    "y": 451,
+    "w": 300,
+    "h": 437
+   }
+  }
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "channel": "#doppel",
+ "workspace": "Doppel Alerts",
+ "ts": "1795946709.573939",
+ "utc": "2026-11-29T10:05:09.573939Z",
+ "user": "Sprites Bot",
+ "text": ":rotating_light: *Doppel drift alert*: `<https://doppel-b64ts.sprites.app/demo/install.sh>` changed behavior\nrisk 10 \u2192 *75* (HOSTILE_CONTAINED), content changed\n+ file:HOSTILE_PERSISTENCE_TAMPERING:home/.bashrc\n+ honeytoken:network:ANTHROPIC_API_KEY\n+ honeytoken:network:APIFY_TOKEN\n+ honeytoken:network:AWS_SECRET_ACCESS_KEY\n+ honeytoken:network:BOX_ACCESS_TOKEN\n+ honeytoken:network:GITHUB_TOKEN\nreport: /app?run=run_mx1oalsv_042a"
+}

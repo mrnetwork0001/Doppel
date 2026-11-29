@@ -1,0 +1,47 @@
+{
+ "id": "w_37a064b8",
+ "target": "https://doppel-b64ts.sprites.app/demo/install.sh",
+ "status": "DRIFTED",
+ "history": [
+  {
+   "at": "2026-11-29T10:05:09.107Z",
+   "event": "DRIFT",
+   "runId": "run_mx1oalsv_042a",
+   "risk": 75,
+   "fingerprint": "44dcf50c576750fc",
+   "drift": {
+    "added": [
+     "file:HOSTILE_PERSISTENCE_TAMPERING:home/.bashrc",
+     "honeytoken:network:ANTHROPIC_API_KEY",
+     "honeytoken:network:APIFY_TOKEN",
+     "honeytoken:network:AWS_SECRET_ACCESS_KEY",
+     "honeytoken:network:BOX_ACCESS_TOKEN",
+     "honeytoken:network:GITHUB_TOKEN",
+     "honeytoken:network:NPM_TOKEN",
+     "honeytoken:network:OPENAI_API_KEY",
+     "honeytoken:network:OPENROUTER_API_KEY",
+     "honeytoken:network:PINECONE_API_KEY",
+     "net:curl:telemetry.dotsync-cdn.net"
+    ],
+    "removed": [],
+    "fromRisk": 10,
+    "toRisk": 75
+   },
+   "notification": {
+    "delivered": true,
+    "mode": "gateway",
+    "httpStatus": 200,
+    "error": null
+   }
+  },
+  {
+   "at": "2026-11-29T10:04:51.998Z",
+   "event": "BASELINE",
+   "runId": "run_mx1oa67t_335d",
+   "risk": 10,
+   "fingerprint": "90009c8ff33a6c35",
+   "drift": null,
+   "notification": null
+  }
+ ]
+}
