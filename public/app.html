@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Doppel · Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/console.css" />
+</head>
+<body class="console">
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-report" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+      <symbol id="i-package" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8M7.5 5.5l9 5"/></symbol>
+      <symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6.4-6.4"/><circle cx="12" cy="12" r="1"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5"/></symbol>
+      <symbol id="i-panel-close" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M16 10l-2 2 2 2"/></symbol>
+      <symbol id="i-panel-open" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M14 10l2 2-2 2"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navigation">
+      <div class="sb-brand">
+        <a class="brand" href="/" aria-label="Doppel home"><span class="brand-mark" aria-hidden="true"></span><span class="sb-label">DOPPEL</span></a>
+        <button class="sb-toggle" id="sb-toggle" type="button" aria-label="Collapse the sidebar" title="Collapse  [">
+          <svg class="ico"><use href="#i-panel-close" /></svg>
+        </button>
+        <button class="sb-close" id="sb-close" type="button" aria-label="Close menu">×</button>
+      </div>
+
+      <nav class="sb-nav" id="sb-nav">
+        <div class="sb-group">
+          <ul>
+            <li><a href="#/report" data-view="report"><svg class="ico"><use href="#i-report" /></svg><span class="sb-label">Run report</span></a><span class="tip">Run report</span></li>
+          </ul>
+        </div>
+        <div class="sb-group">
+          <p class="sb-head"><span>Send in the double</span></p>
+          <ul>
+            <li><a href="#/detonate" data-view="detonate"><svg class="ico"><use href="#i-play" /></svg><span class="sb-label">Scripts &amp; presets</span></a><span class="tip">Scripts &amp; presets</span></li>
+            <li><a href="#/url" data-view="url"><svg class="ico"><use href="#i-link" /></svg><span class="sb-label">curl … | doppel</span></a><span class="tip">curl … | doppel</span></li>
+            <li><a href="#/npm" data-view="npm"><svg class="ico"><use href="#i-package" /></svg><span class="sb-label">npm install gate</span></a><span class="tip">npm install gate</span></li>
+          </ul>
+        </div>
+        <div class="sb-group">
+          <p class="sb-head"><span>Keep watch</span></p>
+          <ul>
+            <li><a href="#/watches" data-view="watches"><svg class="ico"><use href="#i-radar" /></svg><span class="sb-label">Drift watch</span><span class="sb-badge alarm" id="badge-drift" hidden></span><span class="sb-badge" id="badge-watches" hidden></span><i class="sb-dot" id="dot-watches" hidden></i></a><span class="tip" id="tip-watches">Drift watch</span></li>
+            <li><a href="#/history" data-view="history"><svg class="ico"><use href="#i-clock" /></svg><span class="sb-label">History</span><span class="sb-badge" id="badge-history" hidden></span></a><span class="tip" id="tip-history">History</span></li>
+          </ul>
+        </div>
+        <div class="sb-group">
+          <p class="sb-head"><span>Connect</span></p>
+          <ul>
+            <li><a href="#/integrations" data-view="integrations"><svg class="ico"><use href="#i-plug" /></svg><span class="sb-label">CLI, agents &amp; badges</span></a><span class="tip">CLI, agents &amp; badges</span></li>
+            <li><a href="/"><svg class="ico"><use href="#i-home" /></svg><span class="sb-label">Overview</span></a><span class="tip">Overview</span></li>
+          </ul>
+        </div>
+      </nav>
+
+      <div class="sb-foot">
+        <div class="sb-status" id="sb-status" title="">
+          <span class="dot-live" id="sb-iso-dot"></span>
+          <div class="sb-label">
+            <div class="mono" id="sb-iso">isolation …</div>
+            <div class="mono faint" id="sb-runtime">…</div>
+          </div>
+        </div>
+        <div class="sb-status">
+          <span class="sb-mini mono" id="sb-conn-mini">0/6</span>
+          <div class="sb-label">
+            <div class="mono" id="sb-conn">connectors …</div>
+            <div class="mono faint" id="sb-gw">gateway …</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <button class="drawer-backdrop" id="backdrop" type="button" aria-label="Close menu" tabindex="-1"></button>
+
+    <div class="content">
+      <header class="topbar">
+        <button class="burger-btn" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><span></span><span></span><span></span></button>
+        <div class="topbar-title">
+          <div class="eyebrow" id="view-eyebrow">Console</div>
+          <h1 id="view-title">Run report</h1>
+        </div>
+        <div class="topbar-actions" id="report-actions">
+          <select id="run-history" class="text" aria-label="Switch run"></select>
+          <button id="btn-share" class="btn btn-ghost btn-sm" type="button">Copy link</button>
+        </div>
+      </header>
+
+      <main class="main">
+        <!-- ============ REPORT ============ -->
+        <section class="view" data-view="report">
+          <div class="card">
+            <div class="row">
+              <div style="min-width:0">
+                <div class="mono faint" id="run-id" style="font-size:12px">—</div>
+                <h2 id="run-title" class="run-title">Loading…</h2>
+                <div class="mono faint" id="run-origin" style="font-size:12px;margin-top:2px;overflow-wrap:anywhere"></div>
+              </div>
+              <div class="score-box">
+                <span id="run-verdict" class="chip">—</span>
+                <div class="score"><span id="run-score">—</span><span class="faint">/100</span></div>
+              </div>
+            </div>
+            <div class="kpis">
+              <div class="kpi"><div class="panel-label">Honeytokens</div><div class="v" id="k-honey">0</div><div class="s" id="k-honey-s">touched</div></div>
+              <div class="kpi"><div class="panel-label">Discarded</div><div class="v" id="k-hostile">0</div><div class="s">changes outside output</div></div>
+              <div class="kpi"><div class="panel-label">Kept</div><div class="v" id="k-kept">0</div><div class="s" id="k-kept-s">files released</div></div>
+              <div class="kpi"><div class="panel-label">Rewind</div><div class="v" id="k-parity">—</div><div class="s" id="k-parity-s">—</div></div>
+            </div>
+            <hr class="rule" />
+            <div class="row"><span class="panel-label" id="summary-label">Summary</span><span class="mono faint" id="run-cycle" style="font-size:12px"></span></div>
+            <p id="summary" style="margin:10px 0 0"></p>
+            <div id="reasons" style="margin-top:12px"></div>
+            <div id="badge-row" class="badge-row" hidden>
+              <img id="badge-img" alt="Doppel badge" height="20" />
+              <code id="badge-md" class="mono"></code>
+              <button id="btn-copy-badge" class="btn btn-ghost btn-sm" type="button">Copy badge</button>
+            </div>
+          </div>
+
+          <div class="card" id="npm-card" hidden>
+            <div class="row"><span class="panel-label">npm package intelligence</span><span id="npm-integrity" class="chip ok">integrity</span></div>
+            <div class="npm-grid" id="npm-grid"></div>
+            <ul class="list" id="npm-flags" style="margin-top:12px"></ul>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="row"><span class="panel-label">Workspace rewind</span><span class="mono faint" id="mechanism" style="font-size:11.5px"></span></div>
+              <div class="hashes" style="margin-top:14px">
+                <div class="hash"><span class="panel-label">Checkpoint zero</span><span id="h0" class="ok">—</span><small id="h0s"></small></div>
+                <div class="hash"><span class="panel-label">After payload</span><span id="h1" class="err">—</span><small id="h1s"></small></div>
+                <div class="hash"><span class="panel-label">After rewind</span><span id="h2" class="ok">—</span><small id="h2s"></small></div>
+              </div>
+              <div class="grid-2 tight" style="margin-top:16px">
+                <div><div class="panel-label ok" style="margin-bottom:6px">Released</div><ul class="list" id="list-clean"></ul></div>
+                <div><div class="panel-label err" style="margin-bottom:6px">Discarded / quarantined</div><ul class="list" id="list-hostile"></ul></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="row"><span class="panel-label">Credentials &amp; network</span><span class="mono faint" id="egress-policy" style="font-size:11.5px"></span></div>
+              <div class="grid-2 tight" style="margin-top:14px">
+                <div><div class="panel-label" style="margin-bottom:6px">Honeytoken hits</div><ul class="list" id="list-honey"></ul></div>
+                <div><div class="panel-label" style="margin-bottom:6px">Outbound calls refused</div><ul class="list" id="list-net"></ul></div>
+              </div>
+              <div style="margin-top:16px"><div class="panel-label" style="margin-bottom:6px">Static indicators (heuristic)</div><ul class="list" id="list-static"></ul></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="row"><span class="panel-label">stdout / stderr</span><span class="mono faint" id="exec-meta" style="font-size:11.5px"></span></div>
+            <pre class="out" id="stdout" style="margin-top:8px"></pre>
+          </div>
+
+          <div class="card">
+            <div class="row"><span class="panel-label">Connector trace</span><span class="mono faint" id="trace-meta" style="font-size:11.5px"></span></div>
+            <div class="trace" id="trace" style="margin-top:14px"></div>
+          </div>
+
+          <div class="grid-3 report-bottom">
+            <div class="card">
+              <span class="panel-label">Vault</span>
+              <div id="vault" style="margin-top:12px"></div>
+              <div class="row" style="margin-top:14px"><span id="vault-title" class="mono faint" style="font-size:12px;overflow-wrap:anywhere">Select a file</span><a id="vault-dl" class="btn btn-ghost btn-sm" href="#">Download</a></div>
+              <pre class="out" id="vault-preview" style="margin-top:8px;max-height:320px"></pre>
+            </div>
+            <div class="card">
+              <div class="row"><span class="panel-label">Release contract</span><span id="contract-chip" class="chip">—</span></div>
+              <ul class="list" id="contract" style="margin-top:12px"></ul>
+            </div>
+            <div class="card">
+              <div class="row"><span class="panel-label">Behavioral memory</span><span id="mem-meta" class="mono faint" style="font-size:11.5px"></span></div>
+              <ul class="list" id="memory" style="margin-top:12px"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ DETONATE ============ -->
+        <section class="view" data-view="detonate" hidden>
+          <div class="launcher">
+            <div class="card">
+              <div class="row"><span class="panel-label">Presets</span><span id="trust-chip" class="chip">…</span></div>
+              <div id="preset-list" style="margin-top:12px"></div>
+            </div>
+            <div class="card">
+              <label class="field" for="input-origin">Origin</label>
+              <input id="input-origin" class="text" type="text" />
+              <label class="field" for="input-goal">What output do you want?</label>
+              <input id="input-goal" class="text" type="text" />
+              <div class="row" style="margin-top:14px">
+                <label class="field" for="textarea-script" style="margin:0">Script</label>
+                <select id="select-script-type" class="text" style="width:auto">
+                  <option value="bash">bash</option>
+                  <option value="python3">python3</option>
+                </select>
+              </div>
+              <textarea id="textarea-script" class="text" spellcheck="false" style="margin-top:8px"></textarea>
+              <div id="custom-notice" class="notice" hidden>
+                You edited the script, so this is a <strong>custom run</strong>. On a public deployment it needs the admin token.
+                <input id="input-token" class="text" type="password" placeholder="DOPPEL_ADMIN_TOKEN" style="margin-top:8px" autocomplete="off" />
+              </div>
+              <button id="btn-detonate" class="btn btn-primary btn-block" type="button">
+                <span id="btn-detonate-label">Snapshot · detonate · rewind</span>
+              </button>
+              <div id="run-error" class="err mono form-error" hidden></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ URL ============ -->
+        <section class="view" data-view="url" hidden>
+          <div class="card narrow">
+            <p class="lede" style="margin-top:0">Paste the URL you were about to pipe into <code>bash</code>. Doppel fetches it, runs it in the sandbox, and tells you what it tried before anything touches your machine.</p>
+            <label class="field" for="input-url">Installer URL</label>
+            <div class="input-row">
+              <input id="input-url" class="text" type="url" placeholder="https://example.com/install.sh" />
+              <button id="btn-url" class="btn btn-primary" type="button">Fetch &amp; detonate</button>
+            </div>
+            <div class="tags" style="margin-top:12px">
+              <button class="chip chip-btn" type="button" data-fill-url="demo">Demo installer (this server)</button>
+            </div>
+            <div id="url-error" class="err mono form-error" hidden></div>
+            <hr class="rule" />
+            <div class="panel-label" style="margin-bottom:8px">Same thing from a terminal</div>
+            <pre class="code">curl -fsSL https://example.com/install.sh | doppel
+<span class="c"># or let Doppel fetch it</span>
+doppel https://example.com/install.sh</pre>
+          </div>
+        </section>
+
+        <!-- ============ NPM ============ -->
+        <section class="view" data-view="npm" hidden>
+          <div class="card narrow">
+            <p class="lede" style="margin-top:0">Check a package <em>before</em> it runs on your machine: typosquat distance to popular packages, version age, tarball integrity, then its <code>preinstall</code> / <code>install</code> / <code>postinstall</code> scripts run in the sandbox.</p>
+            <label class="field" for="input-npm">Package</label>
+            <div class="input-row">
+              <input id="input-npm" class="text" type="text" placeholder="left-pad, esbuild@0.24.0, @scope/pkg" autocapitalize="off" autocomplete="off" spellcheck="false" />
+              <button id="btn-npm" class="btn btn-primary" type="button">Check package</button>
+            </div>
+            <div class="tags" style="margin-top:12px">
+              <button class="chip chip-btn" type="button" data-fill-npm="left-pad">left-pad</button>
+              <button class="chip chip-btn" type="button" data-fill-npm="esbuild@0.24.0">esbuild@0.24.0</button>
+              <button class="chip chip-btn" type="button" data-fill-npm="core-js@3.39.0">core-js@3.39.0</button>
+            </div>
+            <div id="npm-error" class="err mono form-error" hidden></div>
+            <hr class="rule" />
+            <div class="panel-label" style="margin-bottom:8px">As an install gate</div>
+            <pre class="code">doppel npm install some-package   <span class="c"># installs only if the verdict is clean</span>
+doppel npm install some-package --check-only</pre>
+          </div>
+        </section>
+
+        <!-- ============ WATCHES ============ -->
+        <section class="view" data-view="watches" hidden>
+          <div class="grid-2 watches-top">
+            <div class="card">
+              <span class="panel-label">Watch an installer or package</span>
+              <p class="muted" style="font-size:13.5px;margin:8px 0 0">Doppel re-runs it on a schedule, fingerprints what it <em>does</em>, and alerts through the Slack connector when the behavior changes, even when the file looks the same.</p>
+              <label class="field" for="input-watch">URL or npm:package</label>
+              <div class="input-row">
+                <input id="input-watch" class="text" type="text" placeholder="https://example.com/install.sh  or  npm:left-pad" />
+                <select id="select-interval" class="text" style="width:auto" aria-label="Interval">
+                  <option value="60">hourly</option>
+                  <option value="1440" selected>daily</option>
+                  <option value="10080">weekly</option>
+                </select>
+              </div>
+              <div class="row" style="margin-top:12px;justify-content:flex-start">
+                <button id="btn-watch" class="btn btn-primary" type="button">Start watching</button>
+                <button class="btn btn-ghost btn-sm" type="button" data-fill-watch="demo">Use demo installer</button>
+              </div>
+              <div id="watch-error" class="err mono form-error" hidden></div>
+            </div>
+            <div class="card">
+              <span class="panel-label">Demo upstream</span>
+              <p class="muted" style="font-size:13.5px;margin:8px 0 12px">This server hosts a "third-party" installer at <code>/demo/install.sh</code>. Flip it to simulate the maintainer's account being compromised, then press <strong>Check now</strong> on its watch.</p>
+              <div class="row" style="justify-content:flex-start">
+                <span class="mono" style="font-size:13px">Upstream is</span>
+                <span id="demo-state" class="chip ok">clean</span>
+                <button id="btn-demo-toggle" class="btn btn-ghost btn-sm" type="button">Compromise it</button>
+              </div>
+            </div>
+          </div>
+          <div id="watch-list"></div>
+        </section>
+
+        <!-- ============ HISTORY ============ -->
+        <section class="view" data-view="history" hidden>
+          <div class="card" style="padding:6px 16px">
+            <div class="table-scroll">
+              <table class="table">
+                <thead><tr><th>When</th><th>From</th><th>Subject</th><th>Verdict</th><th>Kept</th><th>Discarded</th><th></th></tr></thead>
+                <tbody id="history-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ INTEGRATIONS ============ -->
+        <section class="view" data-view="integrations" hidden>
+          <div class="grid-2">
+            <div class="card">
+              <span class="panel-label">1 · CLI</span>
+              <p class="muted int-p">Replace <code>| bash</code> with <code>| doppel</code>. Clean output files land in <code>./doppel-out/</code>; exit code 0 clean, 1 suspicious, 2 hostile.</p>
+              <pre class="code">npm link            <span class="c"># inside the doppel repo, once</span>
+export DOPPEL_URL=<span id="int-url1">http://localhost:8080</span>
+curl -fsSL https://example.com/install.sh | doppel
+doppel npm install some-package
+doppel watch https://example.com/install.sh --every 1440</pre>
+            </div>
+            <div class="card">
+              <span class="panel-label">2 · Coding agents (Claude Code hook)</span>
+              <p class="muted int-p">Every <code>curl … | sh</code> and <code>npm install &lt;pkg&gt;</code> your agent tries runs in Doppel first. Suspicious or hostile verdicts block the command and tell the agent why.</p>
+              <pre class="code">// .claude/settings.json
+{ "hooks": { "PreToolUse": [ { "matcher": "Bash",
+  "hooks": [ { "type": "command",
+    "command": "node /path/to/doppel/integrations/claude-code-guard.js" } ] } ] } }</pre>
+            </div>
+            <div class="card">
+              <span class="panel-label">3 · MCP server</span>
+              <p class="muted int-p">Tools for any MCP client: <code>detonate_url</code>, <code>detonate_script</code>, <code>check_npm_package</code>, <code>get_report</code>.</p>
+              <pre class="code">claude mcp add doppel \
+  -e DOPPEL_URL=<span id="int-url2">http://localhost:8080</span> -e DOPPEL_TOKEN=… \
+  -- node /path/to/doppel/bin/doppel-mcp.js</pre>
+            </div>
+            <div class="card">
+              <span class="panel-label">4 · "Doppel-verified" badge</span>
+              <p class="muted int-p">Each script hash and npm version gets a live badge that links to its latest report. Put it next to your <code>curl | sh</code> line.</p>
+              <div id="int-badge" class="muted mono" style="font-size:12.5px">Run something first; its badge appears here.</div>
+            </div>
+            <div class="card">
+              <span class="panel-label">5 · Scheduled drift checks</span>
+              <p class="muted int-p">A Sprite sleeps when idle and wakes on a request, so any scheduler can run due watches:</p>
+              <pre class="code"><span class="c"># .github/workflows/doppel.yml (cron: "0 6 * * *")</span>
+curl -fsS -X POST $DOPPEL_URL/api/watches/tick \
+  -H "Authorization: Bearer $DOPPEL_TOKEN"</pre>
+            </div>
+            <div class="card">
+              <span class="panel-label">6 · Sprites Connectors</span>
+              <p class="muted int-p">On a Sprite, Doppel reads <code>/v1/gateway/list</code> at startup and routes each step through the connectors you attached. No keys in the VM.</p>
+              <ul class="list" id="int-connectors"></ul>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer"><div class="console-foot">DOPPEL · runs and watches are stored on this machine · <a href="/api/status" target="_blank" rel="noopener">status JSON</a></div></footer>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
