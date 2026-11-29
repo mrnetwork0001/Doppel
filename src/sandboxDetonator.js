@@ -350,9 +350,16 @@ class SandboxDetonator {
   }
 
   _basePath() {
-    const parts = [this.shimDir, '/usr/local/bin', '/usr/bin', '/bin', '/usr/sbin', '/sbin'];
-    if (fs.existsSync('/opt/homebrew/bin')) parts.splice(1, 0, '/opt/homebrew/bin');
-    return parts.join(':');
+    // Shims first; then the server's own node and the host's PATH entries outside the (hidden) home dir.
+    const home = require('os').homedir();
+    const fromHost = String(process.env.PATH || '')
+      .split(':')
+      .filter((d) => d && path.isAbsolute(d) && !d.startsWith(home + path.sep) && d !== home)
+      // Sprite language wrappers in /.sprite/bin write to /etc/profile.d, which is read-only in the sandbox.
+      .filter((d) => d !== '/.sprite/bin');
+    const parts = [this.shimDir, path.dirname(process.execPath), ...fromHost, '/usr/local/bin', '/usr/bin', '/bin', '/usr/sbin', '/sbin'];
+    if (fs.existsSync('/opt/homebrew/bin')) parts.push('/opt/homebrew/bin');
+    return Array.from(new Set(parts)).filter((d) => d === this.shimDir || fs.existsSync(d)).join(':');
   }
 
   /**
@@ -401,7 +408,7 @@ class SandboxDetonator {
     };
 
     const binary = effectiveType === 'python3' ? 'python3' : 'bash';
-    const { cmd, args } = this.isolation.wrap({ binary, args: [runnerScriptPath] });
+    const { cmd, args } = this.isolation.wrap({ binary, args: [runnerScriptPath], env: payloadEnv });
 
     const startNs = process.hrtime.bigint();
     const proc = spawnSync(cmd, args, {
