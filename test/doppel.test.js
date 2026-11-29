@@ -11,6 +11,7 @@ const fs = require('node:fs');
 // Isolated sandbox root + no public network lookups during tests.
 process.env.DOPPEL_SANDBOX_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'doppel-test-'));
 process.env.DOPPEL_ORIGIN_INTEL = 'off';
+process.env.DOPPEL_GATEWAY_DISCOVERY = 'off'; // never touch real Sprites connectors from the suite
 process.env.DOPPEL_DATA_DIR = path.join(process.env.DOPPEL_SANDBOX_ROOT, 'data');
 
 // Offline npm registry serving one malicious typosquat package.

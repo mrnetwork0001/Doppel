@@ -177,6 +177,7 @@ async function executeDoppelCycleUnsafe({
 
 /** Re-reads the Sprites gateway list when the last lookup failed or is old. */
 function refreshDiscovery() {
+  if (process.env.DOPPEL_GATEWAY_DISCOVERY === 'off') return Promise.resolve(); // tests must not reach real connectors
   if (!spriteControl.available && process.env.DOPPEL_GATEWAY_DISCOVERY !== '1') return Promise.resolve();
   if (!connectorsPipeline.discoveryStale()) return Promise.resolve();
   return connectorsPipeline.discover().catch(() => {});
