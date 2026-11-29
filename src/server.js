@@ -420,7 +420,7 @@ const MIME_TYPES = {
   '.png': 'image/png',
   '.ico': 'image/x-icon'
 };
-const PAGE_ROUTES = { '/': 'index.html', '/app': 'app.html', '/app/': 'app.html' };
+const PAGE_ROUTES = { '/': 'index.html', '/app': 'app.html', '/app/': 'app.html', '/favicon.ico': 'favicon.svg' };
 
 function serveStatic(res, pathname) {
   let rel = PAGE_ROUTES[pathname] || pathname;
