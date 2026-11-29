@@ -240,3 +240,30 @@ flowchart LR
 
 **End-to-end example (verifiable from a clone):** `npm test` runs the npm gate against an offline registry serving `lodahs@4.17.99`, a typosquat whose `postinstall` sends `NPM_TOKEN` in base64 over Node's `https` module and edits `~/.bashrc`. The run report shows the tarball's sha512 verified, `typosquat of lodash`, `NPM_TOKEN` caught leaving via `node-https → npm-telemetry.example` (base64-encoded), the `.bashrc` change discarded, and parity verified.
 
+## Safety model
+
+- **The payload has nothing real to steal.** Its environment is built from a literal object in `detonatePayload`, never from `process.env`. Release-contract invariant `C-01` checks every host secret against all output anyway.
+- **The network is off for the payload.** bubblewrap gives it an empty network namespace; Seatbelt denies `network*`. The shims and hooks exist to *record* attempts, not to block them.
+- **The host filesystem is out of reach.** bubblewrap mounts `/` read-only, gives a private `/tmp`, and hides the user's home and the app directory; Seatbelt confines writes to the sandbox and denies reads of home and the app. Tested by escape attempts in `test/doppel.test.js` on both.
+- **Isolation is probed, not assumed.** Each strategy is chosen only after it successfully runs `true` (`selectIsolation`). In plain Docker namespaces are blocked, so Doppel reports `none` in red and refuses custom code without the admin token.
+- **Arbitrary code needs the admin token.** Custom scripts, URL runs, npm checks, watches, checkpoint and Sprite restores require `Authorization: Bearer <token>`. Loopback is only trusted on a dev machine, never on a Sprite or Fly Machine, and never with proxy headers (`isTrusted`). Presets are open.
+- **Limits.** 64 KB scripts, 8 s run timeout (25 s for npm), 512 KB fetched scripts, 25 MB tarballs, 12 runs per minute per client, 50 watches, runs serialized.
+- **Verdicts are deterministic.** `doppel-rules-v1` assigns points per observed behavior; the LLM explains and cannot change the score.
+- **Tests:** 15 of 15 pass on macOS (Seatbelt) and 15 of 15 under Linux bubblewrap in a privileged container (see Test status).
+
+## What's real and what's simulated
+
+| Real | Simulated or local |
+| --- | --- |
+| Payloads really execute under real OS isolation | Preset scripts are written by us to behave like malware, with fake C2 hosts |
+| Honeytoken detection, including base64/hex/URL decoding | Honeytokens are fake by design |
+| Workspace snapshot, diff, rewind and SHA-256 parity | The per-run rewind is a file-level snapshot of the workspace, not a native Sprite checkpoint (a native restore restarts the whole Sprite) |
+| npm registry metadata, tarball download and sha512 verification | Install scripts run without `node_modules` dependencies installed |
+| RDAP domain registration lookups | The typosquat list is 70 popular names, not the full registry |
+| Gateway calls when connectors are attached; measured status and latency | Steps with nothing attached run locally and say `local`; the contract gate always runs in-process |
+| Drift fingerprints and Slack alerts | The `/demo/install.sh` "upstream" is hosted by Doppel itself so the compromise can be shown on demand |
+
+## Tech stack
+
+Node.js 20+ (no npm dependencies) · `node:http`, `node:test`, global `fetch`/`FormData` · bubblewrap 0.8 (Debian) or macOS `sandbox-exec` · Fly Sprites (`sprite-env` checkpoints and services, Sprites Connectors gateway) · optional Ollama (`/api/chat`, default `llama3.2`) or OpenRouter (`meta-llama/llama-3.1-8b-instruct`), Slack, Box upload API, Pinecone data plane (`2024-10`), Apify `rag-web-browser` · rdap.org · Instrument Serif, IBM Plex Sans and Mono.
+
