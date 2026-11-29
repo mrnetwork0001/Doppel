@@ -34,3 +34,10 @@ Built for Fly.io Hacksgiving 2026 · App: `<SPRITE_URL>` · Demo: `<VIDEO_URL>` 
 
 **The console** (`/app`) has a full-height sidebar grouped by workflow (Send in the double, Keep watch, Connect) with live badges for drifted watches and run count. It folds into an icon rail with tooltips (`[` toggles it, the choice is remembered), and becomes a left drawer on phones. The landing page (`/`) shows the latest run live from `/api/status`.
 
+## Why a Fly Sprite is essential
+
+- **No disposable machine, no stunt double.** The whole point is a Linux computer you are happy to let malware touch. A Sprite is hardware-isolated and as persistent or disposable as you choose: Doppel rewinds its workspace per run (`src/checkpointEngine.js`) and can rewind the entire Sprite with a native checkpoint (`src/spriteControl.js`).
+- **No connector, no keys-free agent.** Doppel calls Slack, Ollama, Box, Pinecone and Apify through `https://api.sprites.dev/v1/gateway/<provider>/<connection>/…` with **no Authorization header**: the gateway identifies the Sprite and injects the stored credential. On startup Doppel reads `GET /v1/gateway/list` and routes each step through whatever you attached (`discoverGatewayConnectors` in `src/connectorsPipeline.js`). The honeytokens only work as a trap because there is nothing real to steal.
+- **No wake-on-request, no scheduled watch.** A Sprite sleeps when idle and wakes on an HTTP request. Drift watches run from an in-process timer while awake, and any cron (`integrations/github-actions-drift.yml`) can `POST /api/watches/tick` to wake it (`src/watches.js`).
+- **No persistent disk, no memory.** Run reports, badges and watch history live under `~/.local/share/doppel` on the Sprite's disk (`src/store.js`) and survive sleep and restarts.
+
