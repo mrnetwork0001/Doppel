@@ -6,7 +6,7 @@ import { join } from "node:path";
 const ROOT = new URL("..", import.meta.url).pathname;
 const src = join(ROOT, process.argv[2] || "out/doppel-demo-4k-raw.mp4");
 const dst = join(ROOT, process.argv[3] || "out/doppel-demo-4k.mp4");
-const ln = "loudnorm=I=-14:TP=-1.0:LRA=11";
+const ln = "loudnorm=I=-14:TP=-1.5:LRA=11";
 const r = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", src, "-af", `${ln}:print_format=json`, "-f", "null", "-"], { encoding: "utf8" });
 const m = JSON.parse(r.stderr.slice(r.stderr.lastIndexOf("{"), r.stderr.lastIndexOf("}") + 1));
 const af = `${ln}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`;
