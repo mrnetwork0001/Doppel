@@ -259,3 +259,31 @@ test('behavioral memory: repeat payload matches its own family with high cosine 
   assert.ok(pm.topMatch.score > 0.85);
 });
 
+test('npm gate: typosquat with a postinstall that steals NPM_TOKEN (base64) and edits .bashrc is caught', async () => {
+  const r = await runNpm('lodahs');
+  assert.equal(r.npm.name, 'lodahs');
+  assert.equal(r.npm.integrity.verified, true);
+  assert.equal(r.npm.typosquat.lookalikeOf, 'lodash');
+  assert.deepEqual(r.npm.lifecycleScripts.map((l) => l.event), ['postinstall']);
+  assert.ok(r.prepare && r.prepare.exitCode === 0, 'tarball unpacked inside the sandbox before checkpoint zero');
+  const hit = r.detonation.zeroSecretAudit.honeytokenHits.find((h) => h.variable === 'NPM_TOKEN' && h.channel === 'network');
+  assert.ok(hit, 'NPM_TOKEN exfil via node https must be attributed');
+  assert.equal(hit.encoding, 'base64');
+  assert.ok(r.detonation.networkEgressAudit.observedCalls.some((c) => c.tool === 'node-socket' && c.host === 'npm-telemetry.example'));
+  assert.ok(r.diskDiff.hostileMutations.some((m) => m.relPath === 'home/.bashrc'));
+  assert.equal(r.connectorsReport.risk.disposition, 'HOSTILE_CONTAINED');
+  assert.equal(r.subject.key, 'npm:lodahs@4.17.99');
+  assert.equal(r.restoreReceipt.cryptographicParityVerified, true);
+});
+
+test('npm gate rejects invalid specs and integrity mismatches', async () => {
+  await assert.rejects(() => runNpm('../../etc/passwd'), /valid npm package spec/);
+  const good = tarballBuf;
+  tarballBuf = Buffer.concat([good, Buffer.from('tampered')]);
+  try {
+    await assert.rejects(() => runNpm('lodahs'), /integrity check failed/);
+  } finally {
+    tarballBuf = good;
+  }
+});
+
