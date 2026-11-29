@@ -287,3 +287,22 @@ test('npm gate rejects invalid specs and integrity mismatches', async () => {
   }
 });
 
+test('drift watch: clean baseline, stable recheck, then DRIFT when the upstream installer is compromised', async () => {
+  await post(port, '/api/demo/compromise', { compromised: false });
+  const created = await post(port, '/api/watches', { target: `http://127.0.0.1:${port}/demo/install.sh`, intervalMinutes: 60 });
+  assert.equal(created.status, 200);
+  assert.equal(created.json.first.event, 'BASELINE');
+  const id = created.json.watch.id;
+  const stable = await post(port, `/api/watches/${id}/check`, {});
+  assert.equal(stable.json.entry.event, 'STABLE');
+  await post(port, '/api/demo/compromise', { compromised: true });
+  const drift = await post(port, `/api/watches/${id}/check`, {});
+  await post(port, '/api/demo/compromise', { compromised: false });
+  assert.equal(drift.json.entry.event, 'DRIFT');
+  assert.equal(drift.json.watch.status, 'DRIFTED');
+  assert.ok(drift.json.entry.drift.added.includes('file:HOSTILE_PERSISTENCE_TAMPERING:home/.bashrc'));
+  assert.ok(drift.json.entry.drift.added.some((b) => b.startsWith('honeytoken:network:')));
+  assert.ok(drift.json.entry.riskScore > drift.json.entry.drift.fromRisk);
+  assert.ok(watchManager.get(id).history.length >= 3, 'watch history persisted');
+});
+
