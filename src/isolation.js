@@ -49,30 +49,69 @@ function dirsToHide(liveDir) {
     .filter((d) => !live.startsWith(d + path.sep) && live !== d);
 }
 
+function bwrapArgs({ liveDir, traceDir, shimDir, binary, args }) {
+  const hide = dirsToHide(liveDir).flatMap((d) => ['--tmpfs', d]);
+  // Parent dirs of bind targets that bwrap would otherwise create as 0700 (unreadable once privileges drop).
+  const parents = new Set();
+  for (const target of [liveDir, traceDir, shimDir].filter(Boolean)) {
+    let d = path.dirname(target);
+    while (d.startsWith('/tmp/') && d !== '/tmp') {
+      parents.add(d);
+      d = path.dirname(d);
+    }
+  }
+  const mkParents = Array.from(parents)
+    .sort((a, b) => a.length - b.length)
+    .flatMap((d) => ['--perms', '0755', '--dir', d]);
+  return [
+    '--ro-bind', '/', '/',
+    '--dev', '/dev',
+    '--proc', '/proc',
+    '--perms', '1777', '--tmpfs', '/tmp',
+    ...mkParents,
+    ...hide,
+    '--bind', liveDir, liveDir,
+    '--bind', traceDir, traceDir,
+    ...(shimDir ? ['--ro-bind', shimDir, shimDir] : []),
+    '--unshare-net', '--unshare-pid', '--unshare-ipc', '--unshare-uts',
+    '--die-with-parent', '--new-session',
+    '--chdir', liveDir,
+    '--', binary, ...args
+  ];
+}
+
+const isRoot = () => typeof process.getuid === 'function' && process.getuid() === 0;
+const canSudo = () => !isRoot() && spawnSync('sudo', ['-n', 'true'], { stdio: 'ignore', timeout: 5000 }).status === 0;
+
 const STRATEGIES = {
   'linux-bwrap': {
     available: () => process.platform === 'linux' && which('bwrap'),
     network: 'blocked',
     filesystem: 'confined',
     description: 'bubblewrap: network namespace with no interfaces, read-only root, private /tmp, host home and app dir hidden, separate PID namespace',
-    wrap({ liveDir, traceDir, shimDir, binary, args }) {
-      const hide = dirsToHide(liveDir).flatMap((d) => ['--tmpfs', d]);
+    wrap(opts) {
+      return { cmd: 'bwrap', args: bwrapArgs(opts) };
+    }
+  },
+  // Some hosts (e.g. a Sprite's default user) carry file capabilities that make rootless bwrap refuse to start.
+  // There bwrap is launched through passwordless sudo and immediately drops back to the unprivileged user.
+  // bwrap always sets PR_SET_NO_NEW_PRIVS, so a payload cannot use setuid binaries such as sudo to escalate.
+  'linux-bwrap-sudo': {
+    available: () => process.platform === 'linux' && which('bwrap') && which('setpriv') && canSudo(),
+    network: 'blocked',
+    filesystem: 'confined',
+    description: 'bubblewrap launched via sudo, payload runs as the unprivileged user with no_new_privs: no network, read-only root, private /tmp, host home and app dir hidden',
+    wrap(opts) {
+      const uid = String(process.getuid());
+      const gid = String(process.getgid());
+      const envPairs = Object.entries(opts.env || {}).map(([k, v]) => `${k}=${v}`);
+      const all = bwrapArgs(opts);
+      const sep = all.indexOf('--');
+      // bwrap runs as root (no user namespace); setpriv drops the payload to this user with every capability cleared.
+      const drop = [which('setpriv'), `--reuid=${uid}`, `--regid=${gid}`, '--clear-groups', '--inh-caps=-all', '--bounding-set=-all', '--'];
       return {
-        cmd: 'bwrap',
-        args: [
-          '--ro-bind', '/', '/',
-          '--dev', '/dev',
-          '--proc', '/proc',
-          '--tmpfs', '/tmp',
-          ...hide,
-          '--bind', liveDir, liveDir,
-          '--bind', traceDir, traceDir,
-          ...(shimDir ? ['--ro-bind', shimDir, shimDir] : []),
-          '--unshare-net', '--unshare-pid', '--unshare-ipc', '--unshare-uts',
-          '--die-with-parent', '--new-session',
-          '--chdir', liveDir,
-          '--', binary, ...args
-        ]
+        cmd: 'sudo',
+        args: ['-n', '/usr/bin/env', '-i', ...envPairs, which('bwrap'), ...all.slice(0, sep), '--', ...drop, ...all.slice(sep + 1)]
       };
     }
   },
@@ -107,7 +146,7 @@ const STRATEGIES = {
   }
 };
 
-const ORDER = ['linux-bwrap', 'macos-sandbox-exec', 'linux-unshare-net', 'none'];
+const ORDER = ['linux-bwrap', 'linux-bwrap-sudo', 'macos-sandbox-exec', 'linux-unshare-net', 'none'];
 
 function probe(name, ctx) {
   const s = STRATEGIES[name];
