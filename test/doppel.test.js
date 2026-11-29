@@ -206,3 +206,47 @@ test('concurrent detonations are serialized and each rewinds cleanly', async () 
   }
 });
 
+test('live connectors: Ollama and Slack make real HTTP calls when configured; failures fall back visibly', async () => {
+  const received = [];
+  const mock = http.createServer((req, res) => {
+    let raw = '';
+    req.on('data', (c) => (raw += c));
+    req.on('end', () => {
+      received.push({ url: req.url, body: JSON.parse(raw || '{}') });
+      res.setHeader('Content-Type', 'application/json');
+      if (req.url === '/api/chat') {
+        return res.end(JSON.stringify({ message: { content: JSON.stringify({ summary: 'MOCK LLM SUMMARY', notable_behaviors: ['x'], advice: 'y' }) } }));
+      }
+      res.end('{}');
+    });
+  });
+  const port = await listen(mock);
+  process.env.OLLAMA_URL = `http://127.0.0.1:${port}`;
+  process.env.SLACK_WEBHOOK_URL = `http://127.0.0.1:${port}/hook`;
+  try {
+    const r = await executeDoppelCycle({ presetId: 'hn-curl-bash-invoice-cli' });
+    const ollama = r.connectorsReport.connectorTrace.find((s) => s.connectorId === 'ollama');
+    const slack = r.connectorsReport.connectorTrace.find((s) => s.connectorId === 'slack');
+    assert.equal(ollama.mode, 'direct');
+    assert.equal(ollama.httpStatus, 200);
+    assert.equal(r.connectorsReport.ollamaSynthesis.executiveSummary, 'MOCK LLM SUMMARY');
+    assert.equal(slack.mode, 'direct');
+    assert.equal(slack.data.delivered, true);
+    const chat = received.find((x) => x.url === '/api/chat');
+    const evidence = JSON.parse(chat.body.messages[1].content);
+    assert.ok(evidence.hostileChanges.some((h) => h.path === 'home/.bashrc'));
+    assert.ok(!JSON.stringify(chat.body).includes('dplhoney_'), 'raw honeytoken values must not be sent to the LLM');
+
+    process.env.OLLAMA_URL = 'http://127.0.0.1:1';
+    const r2 = await executeDoppelCycle({ presetId: 'hn-curl-bash-invoice-cli' });
+    const o2 = r2.connectorsReport.connectorTrace.find((s) => s.connectorId === 'ollama');
+    assert.equal(o2.mode, 'fallback');
+    assert.ok(o2.error);
+    assert.equal(r2.connectorsReport.ollamaSynthesis.generatedBy, 'template');
+  } finally {
+    delete process.env.OLLAMA_URL;
+    delete process.env.SLACK_WEBHOOK_URL;
+    await new Promise((r) => mock.close(r));
+  }
+});
+
