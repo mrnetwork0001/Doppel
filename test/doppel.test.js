@@ -359,3 +359,60 @@ test('MCP server: initialize and tools/list over stdio', async () => {
   assert.deepEqual(msgs[1].result.tools.map((t) => t.name), ['detonate_url', 'detonate_script', 'check_npm_package', 'get_report']);
 });
 
+test('Sprites connector discovery: /gateway/list is parsed and steps route through the gateway with no keys', async () => {
+  const seen = [];
+  const gw = http.createServer((req, res) => {
+    let raw = '';
+    req.on('data', (c) => (raw += c));
+    req.on('end', () => {
+      seen.push({ url: req.url, auth: req.headers.authorization || null });
+      res.setHeader('Content-Type', 'application/json');
+      if (req.url === '/gateway/list') {
+        const base = `http://127.0.0.1:${gw.address().port}/gateway`;
+        return res.end(
+          JSON.stringify({
+            connected: [
+              { provider: 'slack', gateway_base_url: `${base}/slack/conn_s1`, usage_snippet: `curl ${base}/slack/conn_s1/auth.test` },
+              { provider: 'custom_api', name: 'ollama-cloud', usage_snippet: `curl ${base}/custom_api/conn_o2/api/tags` }
+            ],
+            available: [{ provider: 'box', setup_url: 'https://fly.io/dashboard/connectors/box' }]
+          })
+        );
+      }
+      if (req.url === '/gateway/slack/conn_s1/chat.postMessage') return res.end(JSON.stringify({ ok: true }));
+      if (req.url === '/gateway/custom_api/conn_o2/api/chat') {
+        return res.end(JSON.stringify({ message: { content: JSON.stringify({ summary: 'VIA GATEWAY', notable_behaviors: [], advice: 'ok' }) } }));
+      }
+      res.statusCode = 404;
+      res.end('{}');
+    });
+  });
+  const gwPort = await listen(gw);
+  const prev = process.env.SPRITES_GATEWAY_URL;
+  process.env.SPRITES_GATEWAY_URL = `http://127.0.0.1:${gwPort}/gateway`;
+  try {
+    const d = await connectorsPipeline.discover();
+    assert.equal(d.error, null);
+    assert.deepEqual(Object.keys(d.providers).sort(), ['OLLAMA', 'SLACK']);
+    const modes = Object.fromEntries(connectorsPipeline.describeConnectors().map((c) => [c.key, c.mode]));
+    assert.equal(modes.slack, 'gateway');
+    assert.equal(modes.ollama, 'gateway');
+    assert.equal(modes.box, 'local');
+
+    const r = await executeDoppelCycle({ presetId: 'hn-curl-bash-invoice-cli' });
+    const slack = r.connectorsReport.connectorTrace.find((s) => s.connectorId === 'slack');
+    const llm = r.connectorsReport.connectorTrace.find((s) => s.connectorId === 'ollama');
+    assert.equal(slack.mode, 'gateway');
+    assert.equal(slack.data.delivered, true);
+    assert.equal(llm.mode, 'gateway');
+    assert.equal(r.connectorsReport.ollamaSynthesis.executiveSummary, 'VIA GATEWAY');
+    assert.ok(seen.filter((x) => x.url !== '/gateway/list').every((x) => x.auth === null), 'no Authorization header ever leaves the Sprite');
+  } finally {
+    await new Promise((r) => gw.close(r));
+    process.env.SPRITES_GATEWAY_URL = `http://127.0.0.1:${gwPort}/gateway`; // closed now: discovery fails and clears
+    await connectorsPipeline.discover();
+    assert.equal(connectorsPipeline.describeConnectors().find((c) => c.key === 'slack').mode, 'local');
+    if (prev === undefined) delete process.env.SPRITES_GATEWAY_URL;
+    else process.env.SPRITES_GATEWAY_URL = prev;
+  }
+});
