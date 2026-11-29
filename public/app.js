@@ -425,7 +425,7 @@
           <td><span class="chip ${tone(r.riskScore)}">${esc(r.disposition)} · ${esc(r.riskScore)}</span></td>
           <td class="mono">${esc(r.cleanArtifacts)}${r.quarantinedOutputs ? ` <span class="err">(${esc(r.quarantinedOutputs)} quarantined)</span>` : ''}</td>
           <td class="mono">${esc(r.hostileMutations)}</td>
-          <td class="mono accent">open →</td>
+          <td class="mono accent">open</td>
         </tr>`
           )
           .join('')
