@@ -29,12 +29,22 @@ function run(args, timeout = 15000) {
 class SpriteControl {
   constructor() {
     this.available = hasSpriteEnv();
+    this.meta = {};
+    if (this.available) {
+      const r = run(['info'], 5000);
+      try {
+        this.meta = JSON.parse(r.stdout);
+      } catch {
+        this.meta = {};
+      }
+    }
   }
 
   info() {
     return {
       onSprite: this.available,
-      spriteName: process.env.SPRITE_NAME || null,
+      spriteName: process.env.SPRITE_NAME || this.meta.sprite_name || null,
+      spriteUrl: this.meta.sprite_url || null,
       flyApp: process.env.FLY_APP_NAME || null,
       flyMachineId: process.env.FLY_MACHINE_ID || null
     };
