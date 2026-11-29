@@ -574,7 +574,8 @@ class ConnectorsPipeline {
     let model;
     const timeoutMs = Number(process.env.OLLAMA_TIMEOUT_MS || 45000);
     if (provider === 'ollama') {
-      model = process.env.OLLAMA_MODEL || 'llama3.2';
+      // Ollama Cloud (the Sprites connector) serves cloud models; a local daemon usually has llama3.2.
+      model = process.env.OLLAMA_MODEL || (t.mode === 'gateway' || /ollama\.com/.test(t.base) ? 'gpt-oss:20b' : 'llama3.2');
       url = `${t.base}/api/chat`;
       r = await httpCall({ url, headers: t.headers, timeoutMs, json: { model, stream: false, format: 'json', options: { temperature: 0.2 }, messages } });
       content = r.json && r.json.message && r.json.message.content;
