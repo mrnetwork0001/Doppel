@@ -1,0 +1,37 @@
+{
+  "name": "doppel-sprite-agent",
+  "version": "1.0.0",
+  "description": "Doppel: a stunt double for untrusted scripts. Runs them isolated on a Fly Sprite with honeytoken credentials, keeps only the output you wanted, and rewinds the workspace to a verified snapshot.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/doppel.test.js",
+    "sprite:setup": "bash scripts/sprite-setup.sh"
+  },
+  "keywords": [
+    "fly-io",
+    "sprites",
+    "sandbox",
+    "honeytokens",
+    "supply-chain",
+    "security",
+    "checkpoints"
+  ],
+  "author": "Doppel Team",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "doppel": "bin/doppel.js",
+    "doppel-mcp": "bin/doppel-mcp.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "public",
+    "scripts",
+    "integrations"
+  ]
+}
