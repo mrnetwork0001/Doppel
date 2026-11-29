@@ -1,0 +1,19 @@
+# Copy to .github/workflows/doppel-drift.yml in any repo.
+# Wakes your Doppel Sprite once a day and runs every due drift watch.
+# Secrets: DOPPEL_URL (your Sprite URL), DOPPEL_TOKEN (the admin token).
+name: doppel-drift
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch: {}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run due Doppel watches
+        run: |
+          curl -fsS -X POST "$DOPPEL_URL/api/watches/tick" \
+            -H "Authorization: Bearer $DOPPEL_TOKEN" | tee result.json
+        env:
+          DOPPEL_URL: ${{ secrets.DOPPEL_URL }}
+          DOPPEL_TOKEN: ${{ secrets.DOPPEL_TOKEN }}
