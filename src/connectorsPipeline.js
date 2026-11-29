@@ -321,7 +321,7 @@ class ConnectorsPipeline {
         const llms = ['ollama', 'gemini', 'openrouter'].map((n) => ({ n, t: TRANSPORTS[n]() })).filter((x) => x.t.mode);
         if (llms.length) {
           const names = llms.map((x) => (x.n === 'ollama' ? 'Ollama' : x.n === 'gemini' ? 'Gemini' : 'OpenRouter'));
-          return { ...c, partner: names.join(' → '), mode: llms[0].t.mode, configured: true, endpoint: redactUrl(llms[0].t.base) };
+          return { ...c, partner: names.join(' · '), mode: llms[0].t.mode, configured: true, endpoint: redactUrl(llms[0].t.base) };
         }
       }
       return {

@@ -55,6 +55,16 @@
     .proof-list li:first-child { border-top: 0; }
     .proof-list .m { font-family: var(--mono); }
 
+    .conn-strip { margin-bottom: 20px; }
+    .conn-strip-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .conn-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+    .conn-chip { display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); transition: border-color .2s, background .2s; }
+    .conn-chip:hover { border-color: var(--line-strong); background: var(--raised); }
+    .conn-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex-shrink: 0; }
+    .conn-chip.live .dot { background: var(--ok); box-shadow: 0 0 10px rgba(141,191,139,.7); }
+    .conn-chip.attached .dot { background: var(--warn); }
+    .conn-chip b { font-weight: 500; font-size: 14px; }
+    .conn-chip small { font: 11.5px var(--mono); color: var(--ink-3); }
     .feature { display: flex; flex-direction: column; gap: 10px; min-height: 210px; transition: border-color .2s, background .2s; }
     .feature:hover { border-color: var(--line-strong); background: var(--raised); }
     .feature h3 { font-family: var(--serif); font-size: 28px; line-height: 1.05; }
@@ -253,6 +263,13 @@
             <h2 class="h2">Keys stay in the <em>control plane</em>.</h2>
             <p class="lede">On a Sprite, partner APIs are reached through Sprites Connectors at <code>api.sprites.dev/v1/gateway/&lt;provider&gt;/&lt;connection&gt;</code>, so no key is held in the VM. Each step reports whether it really called out, or ran locally.</p>
           </div>
+        </div>
+        <div class="conn-strip reveal">
+          <div class="conn-strip-head">
+            <span class="panel-label" id="conn-strip-title">Sprites connectors on this Sprite</span>
+            <span class="mono faint" id="conn-strip-meta" style="font-size:12px"></span>
+          </div>
+          <div class="conn-chips" id="conn-chips"><span class="chip">loading…</span></div>
         </div>
         <div class="card reveal" style="padding:6px 16px">
           <table class="table">
