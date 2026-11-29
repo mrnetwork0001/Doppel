@@ -306,3 +306,17 @@ test('drift watch: clean baseline, stable recheck, then DRIFT when the upstream 
   assert.ok(watchManager.get(id).history.length >= 3, 'watch history persisted');
 });
 
+test('badges and report links resolve the latest verdict for a subject', async () => {
+  const r = await executeDoppelCycle({ presetId: 'npm-postinstall-typosquat' });
+  const key = encodeURIComponent(r.subject.key);
+  const svg = await (await fetch(`http://127.0.0.1:${port}/badge.svg?s=${key}`)).text();
+  assert.match(svg, /doppel: hostile · risk \d+/);
+  const unknown = await (await fetch(`http://127.0.0.1:${port}/badge.svg?s=sha256%3Anope`)).text();
+  assert.match(unknown, /not checked/);
+  const redirect = await fetch(`http://127.0.0.1:${port}/r?s=${key}`, { redirect: 'manual' });
+  assert.equal(redirect.status, 302);
+  assert.equal(redirect.headers.get('location'), `/app?run=${r.runId}`);
+  const persisted = await fetch(`http://127.0.0.1:${port}/api/runs/${r.runId}`);
+  assert.equal(persisted.status, 200);
+});
+
