@@ -31,12 +31,22 @@
 
   // ---------- API ----------
   const token = () => $('input-token').value || sessionStorage.getItem('doppel-token') || '';
-  async function api(method, url, body) {
+  async function api(method, url, body, retried = false) {
     const headers = { 'X-Doppel-Client': 'console' };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (token()) headers.Authorization = `Bearer ${token()}`;
     const res = await fetch(url, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
     const json = await res.json().catch(() => ({}));
+    // Actions that run arbitrary code need the admin token: ask once, keep it for this browser session, retry.
+    if (res.status === 403 && !retried) {
+      const t = window.prompt('This action needs the Doppel admin token (kept for this browser session only):', '');
+      if (t && t.trim()) {
+        sessionStorage.setItem('doppel-token', t.trim());
+        $('input-token').value = t.trim();
+        return api(method, url, body, true);
+      }
+    }
+    if (res.status === 403 && retried) sessionStorage.removeItem('doppel-token');
     if (!res.ok || json.error) throw new Error(json.error || `HTTP ${res.status}`);
     return json;
   }
