@@ -416,6 +416,9 @@ test('Sprites connector discovery: /gateway/list is parsed and steps route throu
     await new Promise((r) => gw.close(r));
     process.env.SPRITES_GATEWAY_URL = `http://127.0.0.1:${gwPort}/gateway`; // closed now: discovery fails and clears
     await connectorsPipeline.discover();
+    assert.equal(connectorsPipeline.describeConnectors().find((c) => c.key === 'slack').mode, 'gateway', 'one failed lookup keeps the last good list');
+    assert.equal(connectorsPipeline.discoveryStale(), true);
+    connectorsPipeline.resetDiscovery();
     assert.equal(connectorsPipeline.describeConnectors().find((c) => c.key === 'slack').mode, 'local');
     if (prev === undefined) delete process.env.SPRITES_GATEWAY_URL;
     else process.env.SPRITES_GATEWAY_URL = prev;

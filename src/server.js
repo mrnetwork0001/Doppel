@@ -175,8 +175,18 @@ async function executeDoppelCycleUnsafe({
   return record;
 }
 
+/** Re-reads the Sprites gateway list when the last lookup failed or is old. */
+function refreshDiscovery() {
+  if (!spriteControl.available && process.env.DOPPEL_GATEWAY_DISCOVERY !== '1') return Promise.resolve();
+  if (!connectorsPipeline.discoveryStale()) return Promise.resolve();
+  return connectorsPipeline.discover().catch(() => {});
+}
+
 function executeDoppelCycle(opts) {
-  return serialize(() => executeDoppelCycleUnsafe(opts));
+  return serialize(async () => {
+    await refreshDiscovery();
+    return executeDoppelCycleUnsafe(opts);
+  });
 }
 
 function summarizeRun(r) {
@@ -491,6 +501,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && pathname === '/api/status') {
+      // If the last lookup failed (e.g. during a wake), wait briefly for a fresh one before answering.
+      await Promise.race([refreshDiscovery(), new Promise((r) => setTimeout(r, 2500))]);
       const currentDisk = checkpointEngine.computeDiskState();
       return sendJson(res, 200, {
         agent: 'Doppel: a stunt double for untrusted scripts',
@@ -688,6 +700,7 @@ if (require.main === module) {
     const d = await connectorsPipeline.discover();
     console.log(`[Doppel] Sprites gateway discovery: ${d.error ? `failed (${d.error})` : `${d.raw.length} connector(s): ${d.raw.map((x) => x.provider).join(', ') || 'none'}`}`);
   };
+  // Timers do not run while a Sprite sleeps, so discovery is refreshed on demand (see refreshDiscovery) too.
   setInterval(() => discover().catch(() => {}), 10 * 60000).unref();
   watchManager.start();
 

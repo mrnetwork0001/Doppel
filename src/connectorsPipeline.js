@@ -191,11 +191,12 @@ async function discoverGatewayConnectors() {
   const r = await httpCall({ url, method: 'GET', timeoutMs: 6000 });
   discovered.at = new Date().toISOString();
   if (!r.ok || !r.json) {
+    // Keep the last good list: a single failed lookup (e.g. right after the Sprite wakes) must not
+    // drop working connectors. Calls through a connector that is really gone fail visibly as "fallback".
     discovered.error = r.error || `HTTP ${r.status}`;
-    discovered.providers = {};
-    discovered.raw = [];
     return discovered;
   }
+  discovered.okAt = discovered.at;
   const entries = [];
   collectGatewayEntries(r.json, entries);
   discovered.error = null;
@@ -306,11 +307,25 @@ class ConnectorsPipeline {
   }
 
   describeDiscovery() {
-    return { at: discovered.at, error: discovered.error, connectors: discovered.raw, mapped: Object.keys(discovered.providers) };
+    return { at: discovered.okAt || discovered.at, error: discovered.raw.length ? null : discovered.error, lastError: discovered.error, connectors: discovered.raw, mapped: Object.keys(discovered.providers) };
   }
 
   async discover() {
-    return discoverGatewayConnectors();
+    if (!this._discovering) this._discovering = discoverGatewayConnectors().finally(() => (this._discovering = null));
+    return this._discovering;
+  }
+
+  /** True when the last lookup failed or is older than `maxAgeMs`. */
+  discoveryStale(maxAgeMs = 10 * 60000) {
+    return Boolean(discovered.error) || !discovered.at || Date.now() - Date.parse(discovered.at) > maxAgeMs;
+  }
+
+  resetDiscovery() {
+    discovered.at = null;
+    discovered.okAt = null;
+    discovered.error = null;
+    discovered.providers = {};
+    discovered.raw = [];
   }
 
   describeConnectors() {
