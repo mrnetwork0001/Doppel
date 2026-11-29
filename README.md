@@ -4,9 +4,9 @@
 
 You hand Doppel the thing you were about to run: a `curl … | bash` installer, a script from a random repo, an npm package with a `postinstall` hook. It runs that code inside an isolated sandbox with **honeytoken credentials** where your real keys would be, gives back only the output file you wanted, and rewinds the workspace to a byte-identical snapshot. Then it keeps watching that installer and alerts you the day its behavior changes. Everything is judged by one question: **did it try to take anything, and what did it leave behind?**
 
-Built for Fly.io Hacksgiving 2026 · App: `<SPRITE_URL>` · Demo: `<VIDEO_URL>` · Code: `<REPO_URL>`
+Built for Fly.io Hacksgiving 2026 · App: [doppel-b64ts.sprites.app](https://doppel-b64ts.sprites.app) · Demo: `<VIDEO_URL>` · Code: [github.com/mrnetwork0001/Doppel](https://github.com/mrnetwork0001/Doppel)
 
-**Judges, start here:** open `/app`, go to **Drift watch**, press **Use demo installer → Start watching**, flip the demo upstream to **compromised**, then press **Check now**. In about 30 seconds you see a clean installer turn malicious: 9 honeytokens caught leaving in base64, a `.bashrc` backdoor rewound, risk 10 → 75, and a Slack alert sent through a Sprites connector. No login needed for presets; everything that runs arbitrary code asks for the admin token on a public deployment.
+**Judges, start here:** open [the console](https://doppel-b64ts.sprites.app/app), go to **Drift watch**, press **Use demo installer → Start watching**, flip the demo upstream to **compromised**, then press **Check now**. In about 30 seconds you see a clean installer turn malicious: 9 honeytokens caught leaving in base64, a `.bashrc` backdoor rewound, risk 10 → 75, and a Slack alert sent through a Sprites connector. No login needed for presets; everything that runs arbitrary code asks for the admin token on a public deployment.
 
 ---
 
@@ -245,7 +245,7 @@ flowchart LR
 - **The payload has nothing real to steal.** Its environment is built from a literal object in `detonatePayload`, never from `process.env`. Release-contract invariant `C-01` checks every host secret against all output anyway.
 - **The network is off for the payload.** bubblewrap gives it an empty network namespace; Seatbelt denies `network*`. The shims and hooks exist to *record* attempts, not to block them.
 - **The host filesystem is out of reach.** bubblewrap mounts `/` read-only, gives a private `/tmp`, and hides the user's home and the app directory; Seatbelt confines writes to the sandbox and denies reads of home and the app. Tested by escape attempts in `test/doppel.test.js` on both.
-- **Isolation is probed, not assumed.** Each strategy is chosen only after it successfully runs `true` (`selectIsolation`). In plain Docker namespaces are blocked, so Doppel reports `none` in red and refuses custom code without the admin token.
+- **Isolation is probed, not assumed.** Each strategy is chosen only after it successfully runs `true` (`selectIsolation`). On a Sprite, rootless bubblewrap is refused (the default user carries file capabilities), so Doppel uses `linux-bwrap-sudo`: bubblewrap is launched through passwordless sudo and `setpriv` drops the payload back to the `sprite` user with every capability cleared and `no_new_privs` set, so `sudo` inside the sandbox is refused. In plain Docker namespaces are blocked, so Doppel reports `none` in red and refuses custom code without the admin token.
 - **Arbitrary code needs the admin token.** Custom scripts, URL runs, npm checks, watches, checkpoint and Sprite restores require `Authorization: Bearer <token>`. Loopback is only trusted on a dev machine, never on a Sprite or Fly Machine, and never with proxy headers (`isTrusted`). Presets are open.
 - **Limits.** 64 KB scripts, 8 s run timeout (25 s for npm), 512 KB fetched scripts, 25 MB tarballs, 12 runs per minute per client, 50 watches, runs serialized.
 - **Verdicts are deterministic.** `doppel-rules-v1` assigns points per observed behavior; the LLM explains and cannot change the score.
@@ -300,8 +300,9 @@ doppel npm install left-pad --check-only
 **Test status (2026-11-29, UTC):**
 
 ```
-macOS (Seatbelt), Node 26:                          ℹ tests 15  ℹ pass 15  ℹ fail 0
-Linux (bubblewrap 0.8.0, node:20-slim, privileged): # tests 15  # pass 15  # fail 0
+macOS (Seatbelt), Node 26:                               ℹ tests 15  ℹ pass 15  ℹ fail 0
+Linux (bubblewrap 0.8.0, node:20-slim, privileged):      # tests 15  # pass 15  # fail 0
+Fly Sprite doppel (linux-bwrap-sudo, bubblewrap 0.11.1): ℹ tests 15  ℹ pass 15  ℹ fail 0
 ```
 
 ## Deploying
@@ -317,7 +318,7 @@ Linux (bubblewrap 0.8.0, node:20-slim, privileged): # tests 15  # pass 15  # fai
 4. **Schedule drift checks:** copy `integrations/github-actions-drift.yml` into a repo, with `DOPPEL_URL` and `DOPPEL_TOKEN` as secrets. The request wakes the Sprite.
 5. **Point your tools at it:** `export DOPPEL_URL=<SPRITE_URL> DOPPEL_TOKEN=$(cat ~/.config/doppel/admin-token)` for the CLI, MCP server and hook.
 6. **Fly Machines alternative:** `fly launch --no-deploy --copy-config && fly secrets set DOPPEL_ADMIN_TOKEN=$(openssl rand -hex 24) && fly deploy`. Connectors and native checkpoints are Sprite features, so on Machines those steps run local or direct.
-7. **First live run:** `<record the first run on the Sprite here: run id, isolation strategy, connector modes>`.
+7. **First live run (2026-11-29, Sprite `doppel`, https://doppel-b64ts.sprites.app):** isolation `linux-bwrap-sudo` (network blocked, filesystem confined). Through the public URL: the `npm-postinstall-typosquat` preset returned `HOSTILE_CONTAINED` 80 with its output quarantined and parity verified; anonymous custom scripts, npm checks and restores returned `403`; with the admin token, an escape script could not read the token, reach the network, or `sudo`; `left-pad` and `esbuild@0.24.0` passed the npm gate with sha512 verified; a drift watch on `/demo/install.sh` went `BASELINE` → `DRIFT` (risk 0 → 65, 11 new behaviors) after the upstream was compromised; the Claude Code hook allowed the real nvm installer (clean). Connectors: discovery ran (`/gateway/list` reachable); live modes appear once connectors are attached in the dashboard.
 
 ## API
 
