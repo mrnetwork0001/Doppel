@@ -267,3 +267,111 @@ flowchart LR
 
 Node.js 20+ (no npm dependencies) · `node:http`, `node:test`, global `fetch`/`FormData` · bubblewrap 0.8 (Debian) or macOS `sandbox-exec` · Fly Sprites (`sprite-env` checkpoints and services, Sprites Connectors gateway) · optional Ollama (`/api/chat`, default `llama3.2`) or OpenRouter (`meta-llama/llama-3.1-8b-instruct`), Slack, Box upload API, Pinecone data plane (`2024-10`), Apify `rag-web-browser` · rdap.org · Instrument Serif, IBM Plex Sans and Mono.
 
+## Run it locally
+
+**Prerequisites:** Node.js 18+ (20+ recommended), `bash`, `python3`, `tar`. On macOS the sandbox uses `sandbox-exec`; on Linux install `bubblewrap`.
+
+```bash
+npm start                      # http://localhost:8080 (landing) and /app (console)
+npm test                       # 15 end-to-end tests, offline
+npm link                       # optional: puts `doppel` and `doppel-mcp` on your PATH
+curl -fsSL http://localhost:8080/demo/install.sh | doppel
+doppel npm install left-pad --check-only
+```
+
+| Variable | What it does | When unset |
+| --- | --- | --- |
+| `DOPPEL_ADMIN_TOKEN` | Admin token (or put it in `~/.config/doppel/admin-token`) | Only loopback on a dev machine may run custom code |
+| `DOPPEL_GW_<NAME>` | `<provider>/<connection_id>` for `OLLAMA`, `SLACK`, `BOX`, `PINECONE`, `APIFY`, `OPENROUTER` | Auto-discovered from `/gateway/list` on a Sprite |
+| `SPRITES_GATEWAY_URL` | Gateway base | `https://api.sprites.dev/v1/gateway` |
+| `DOPPEL_GATEWAY_DISCOVERY=1` | Run discovery even when `sprite-env` is absent | Discovery only on a Sprite |
+| `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_API_KEY` | Direct Ollama | Template summary |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Direct OpenRouter for the summary | Template summary |
+| `SLACK_WEBHOOK_URL` / `SLACK_CHANNEL` | Slack webhook / channel for gateway mode (`#general`) | Message shown in the console only |
+| `BOX_ACCESS_TOKEN`, `BOX_FOLDER_ID` | Direct Box upload (folder `0` by default) | Local vault |
+| `PINECONE_INDEX_HOST`, `PINECONE_API_KEY` | Pinecone index (dimension 8, cosine) | In-memory index |
+| `APIFY_TOKEN`, `APIFY_ACTOR` | Apify origin crawl | RDAP lookup |
+| `DOPPEL_ORIGIN_INTEL=off` | Disable the public RDAP lookup | Lookup on |
+| `DOPPEL_ISOLATION` | Force `linux-bwrap`, `macos-sandbox-exec`, `linux-unshare-net` or `none` | Strongest that passes the probe |
+| `DOPPEL_SANDBOX_ROOT`, `DOPPEL_DATA_DIR` | Sandbox and store locations | `/tmp/doppel-sandbox`, `~/.local/share/doppel` |
+| `NPM_REGISTRY` | Registry for the npm gate | `https://registry.npmjs.org` |
+| `DOPPEL_URL`, `DOPPEL_TOKEN` | Where the CLI, MCP server and hook send requests | `http://localhost:8080` |
+
+**Test status (2026-11-29, UTC):**
+
+```
+macOS (Seatbelt), Node 26:                          ℹ tests 15  ℹ pass 15  ℹ fail 0
+Linux (bubblewrap 0.8.0, node:20-slim, privileged): # tests 15  # pass 15  # fail 0
+```
+
+## Deploying
+
+1. **Create the Sprite and attach connectors.** In the Fly dashboard, attach at least one Sprites connector (Slack is built in; Ollama, Box, Pinecone or Apify can be added as custom API connectors) and allow this Sprite in its access policy.
+2. **Install Doppel inside the Sprite:**
+   ```bash
+   sprite create doppel
+   sprite exec -s doppel -- bash -lc 'git clone <REPO_URL> app && cd app && npm run sprite:setup'
+   ```
+   `scripts/sprite-setup.sh` installs bubblewrap, writes the admin token to `~/.config/doppel/admin-token`, registers `sprite-env services create doppel … --http-port 8080`, creates a baseline checkpoint, and prints the connectors from `gateway/list`.
+3. **Make the URL reachable:** `sprite url update -s doppel --auth public` (or keep it org-only and use a Bearer token).
+4. **Schedule drift checks:** copy `integrations/github-actions-drift.yml` into a repo, with `DOPPEL_URL` and `DOPPEL_TOKEN` as secrets. The request wakes the Sprite.
+5. **Point your tools at it:** `export DOPPEL_URL=<SPRITE_URL> DOPPEL_TOKEN=$(cat ~/.config/doppel/admin-token)` for the CLI, MCP server and hook.
+6. **Fly Machines alternative:** `fly launch --no-deploy --copy-config && fly secrets set DOPPEL_ADMIN_TOKEN=$(openssl rand -hex 24) && fly deploy`. Connectors and native checkpoints are Sprite features, so on Machines those steps run local or direct.
+7. **First live run:** `<record the first run on the Sprite here: run id, isolation strategy, connector modes>`.
+
+## API
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| `GET` | `/api/status` | Runtime, isolation, connector modes, gateway discovery, presets, stats, watches, latest run |
+| `POST` | `/api/detonate` | `{presetId}` open; `{customScript, scriptType}` trusted |
+| `POST` | `/api/detonate-url` | `{url}` trusted: fetch and detonate |
+| `POST` | `/api/npm` | `{spec}` trusted: npm install gate |
+| `GET` | `/api/runs`, `/api/runs/:id` | Stored reports (permalink `/app?run=<id>`) |
+| `GET/POST/DELETE` | `/api/watches`, `/api/watches/:id/check`, `/api/watches/tick` | Drift watches (writes trusted) |
+| `GET` | `/badge.svg?s=<subject>`, `/r?s=<subject>` | Badge and redirect to the latest report |
+| `GET` | `/api/vault/download/:vaultId` | Released file or certificate |
+| `POST` | `/api/checkpoint/create`, `/api/checkpoint/restore` | Workspace snapshots (trusted) |
+| `GET/POST` | `/api/sprite/checkpoints`, `/api/sprite/restore` | Native Sprite checkpoints (trusted; restore restarts the Sprite) |
+| `GET` | `/demo/install.sh`; `POST /api/demo/compromise` | Demo upstream for drift (toggle trusted) |
+
+## Repository map
+
+```
+src/server.js              HTTP server, auth, run orchestration, quarantine, npm/URL runs, watches, badges
+src/isolation.js           Probes and wraps bubblewrap, sandbox-exec, unshare
+src/sandboxDetonator.js    Presets, honeytokens, egress shims (shell, Python, Node), encoded-exfil detection
+src/checkpointEngine.js    Workspace snapshots, SHA-256 manifests, diff, rewind, residual bytes
+src/connectorsPipeline.js  Gateway discovery, origin intel, risk rules, LLM, contract, memory, vault, Slack
+src/npmIntel.js            Registry metadata, typosquat distance, sha512 integrity, unpack and lifecycle scripts
+src/watches.js             Behavior fingerprints, drift detection, alerts, tick scheduler
+src/store.js               Run reports, subject index for badges, watches (JSON on disk)
+src/spriteControl.js       sprite-env checkpoints create, list, restore
+bin/doppel.js              CLI: pipe, URL, file, npm install gate, watch, status
+bin/doppel-mcp.js          MCP server (stdio): detonate_url, detonate_script, check_npm_package, get_report
+bin/lib/client.js          Shared API client and terminal formatting
+integrations/claude-code-guard.js      Claude Code PreToolUse hook
+integrations/github-actions-drift.yml  Daily wake-up for drift watches
+public/index.html, landing.js          Landing page
+public/app.html, app.js, console.css   Console: sidebar, views, drawer
+public/styles.css                      Shared design system
+scripts/sprite-setup.sh    Sprite bootstrap
+test/doppel.test.js        15 end-to-end tests (offline)
+Dockerfile, fly.toml       Fly Machines deploy
+```
+
+## Responsible use
+
+The bundled presets imitate malware patterns against fake, unregistered hosts and contain no working exploit. Doppel is for inspecting code you were going to run anyway; do not point it at systems you do not own. Partner product names belong to their owners; Doppel is not affiliated with any of them.
+
+## Pre-existing work and credits
+
+No prior Doppel code: built during Hacksgiving week (November 23 to 29, 2026). No npm dependencies. Uses bubblewrap (LGPL-2.0) from Debian in the Docker image, macOS `sandbox-exec`, the public npm registry, and rdap.org. Fonts: Instrument Serif and IBM Plex (SIL Open Font License) from Google Fonts.
+
+## License
+
+MIT
+
+---
+
+Doppel reduces risk; it does not remove it. A sandbox can have bugs, and a clean verdict means only that nothing hostile was observed during one run.
