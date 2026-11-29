@@ -19,7 +19,10 @@ let registryPort = 0;
 let tarballBuf = null;
 process.env.NPM_REGISTRY = 'http://127.0.0.1:0'; // replaced in before()
 
-for (const k of ['OLLAMA_URL', 'SLACK_WEBHOOK_URL', 'BOX_ACCESS_TOKEN', 'PINECONE_INDEX_HOST', 'APIFY_TOKEN', 'DOPPEL_ADMIN_TOKEN']) delete process.env[k];
+for (const k of ['OLLAMA_URL', 'SLACK_WEBHOOK_URL', 'BOX_ACCESS_TOKEN', 'PINECONE_INDEX_HOST', 'APIFY_TOKEN', 'DOPPEL_TOKEN']) delete process.env[k];
+// A known admin token, so the suite behaves the same on a laptop and on a Sprite (where loopback is never trusted).
+const TEST_TOKEN = 'doppel-test-token-0123456789';
+process.env.DOPPEL_ADMIN_TOKEN = TEST_TOKEN;
 
 let server, executeDoppelCycle, sandboxDetonator, connectorsPipeline, runNpm, watchManager;
 let port = 0;
@@ -89,6 +92,8 @@ function listen(srv) {
 }
 
 function post(port, pathname, body, headers = {}) {
+  // Requests that simulate an untrusted client (proxy header) go without the token.
+  if (!headers['X-Forwarded-For']) headers = { Authorization: `Bearer ${TEST_TOKEN}`, ...headers };
   return new Promise((resolve, reject) => {
     const data = JSON.stringify(body);
     const req = http.request(
