@@ -4,7 +4,7 @@
 
 You hand Doppel the thing you were about to run: a `curl … | bash` installer, a script from a random repo, an npm package with a `postinstall` hook. It runs that code inside an isolated sandbox with **honeytoken credentials** where your real keys would be, gives back only the output file you wanted, and rewinds the workspace to a byte-identical snapshot. Then it keeps watching that installer and alerts you the day its behavior changes. Everything is judged by one question: **did it try to take anything, and what did it leave behind?**
 
-Built for Fly.io Hacksgiving 2026 · App: [doppel-b64ts.sprites.app](https://doppel-b64ts.sprites.app) · Demo: `<VIDEO_URL>` · Code: [github.com/mrnetwork0001/Doppel](https://github.com/mrnetwork0001/Doppel)
+Built for Fly.io Hacksgiving 2026 · App: [doppel-b64ts.sprites.app](https://doppel-b64ts.sprites.app) · Demo: [youtu.be/GOiRX--iNsg](https://www.youtube.com/watch?v=GOiRX--iNsg) · Code: [github.com/mrnetwork0001/Doppel](https://github.com/mrnetwork0001/Doppel)
 
 **Judges, start here:** open [the console](https://doppel-b64ts.sprites.app/app), go to **Drift watch**, press **Use demo installer → Start watching**, flip the demo upstream to **compromised**, then press **Check now**. In about 30 seconds you see a clean installer turn malicious: 9 honeytokens caught leaving in base64, a `.bashrc` backdoor rewound, risk 10 → 75, and a Slack alert sent through a Sprites connector. No login needed: visitors can run the four presets, the drift demo on the built-in installer, a URL run of that installer, and npm checks of `left-pad`, `esbuild@0.24.0` and `core-js@3.39.0`. Anything that runs arbitrary code asks for the admin token.
 
