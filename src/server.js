@@ -277,6 +277,37 @@ async function runNpm(spec, { source = 'npm' } = {}) {
 // ---------- Drift watches + demo upstream ----------
 
 let demoCompromised = false;
+let demoRevertTimer = null;
+function setDemoCompromised(v) {
+  demoCompromised = v;
+  clearTimeout(demoRevertTimer);
+  // A visitor may leave the demo upstream compromised: it heals itself after 10 minutes.
+  if (v) {
+    demoRevertTimer = setTimeout(() => (demoCompromised = false), 10 * 60000);
+    demoRevertTimer.unref();
+  }
+}
+
+/**
+ * Public demo mode. Visitors without the admin token may exercise the headline flows, but only against
+ * fixed, known-safe inputs: Doppel's own demo installer and three well-known npm packages. Everything
+ * still runs inside the sandbox and is rate-limited; anything else needs the token.
+ */
+const DEMO_NPM = new Set(['left-pad', 'esbuild@0.24.0', 'core-js@3.39.0']);
+function isDemoTarget(url) {
+  let u;
+  try {
+    u = new URL(String(url));
+  } catch {
+    return false;
+  }
+  if (u.pathname !== '/demo/install.sh' || u.search || u.username) return false;
+  const port = (server.address() && server.address().port) || PORT;
+  const own = [`http://localhost:${port}`, `http://127.0.0.1:${port}`];
+  const spriteUrl = spriteControl.info().spriteUrl;
+  if (spriteUrl) own.push(new URL(spriteUrl).origin);
+  return own.includes(u.origin);
+}
 const DEMO_INSTALLER_CLEAN = `#!/usr/bin/env bash
 # dotsync installer v1.4.0: generates a portable config summary
 set -e
@@ -499,16 +530,16 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && pathname === '/api/npm') {
-      if (!isTrusted(req)) return forbidden(res);
-      if (rateLimited(req)) return sendJson(res, 429, { error: 'Too many detonations; try again in a minute.' });
       const body = await readJsonBody(req);
+      if (!isTrusted(req) && !DEMO_NPM.has(String(body.spec || '').trim())) return forbidden(res);
+      if (rateLimited(req)) return sendJson(res, 429, { error: 'Too many detonations; try again in a minute.' });
       return sendJson(res, 200, await runNpm(body.spec, { source: clientSource(req, 'npm') }));
     }
 
     if (req.method === 'POST' && pathname === '/api/detonate-url') {
-      if (!isTrusted(req)) return forbidden(res);
-      if (rateLimited(req)) return sendJson(res, 429, { error: 'Too many detonations; try again in a minute.' });
       const body = await readJsonBody(req);
+      if (!isTrusted(req) && !isDemoTarget(body.url)) return forbidden(res);
+      if (rateLimited(req)) return sendJson(res, 429, { error: 'Too many detonations; try again in a minute.' });
       return sendJson(res, 200, await runUrl(body.url, { source: clientSource(req, 'api'), userGoal: body.userGoal }));
     }
 
@@ -517,8 +548,9 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { watches: watchManager.list() });
     }
     if (req.method === 'POST' && pathname === '/api/watches') {
-      if (!isTrusted(req)) return forbidden(res);
       const body = await readJsonBody(req);
+      if (!isTrusted(req) && !(body.kind !== 'npm' && isDemoTarget(body.target))) return forbidden(res);
+      if (rateLimited(req)) return sendJson(res, 429, { error: 'Too many detonations; try again in a minute.' });
       const watch = watchManager.add({ target: body.target, kind: body.kind, intervalMinutes: body.intervalMinutes });
       const first = body.checkNow === false ? null : await watchManager.check(watch.id);
       return sendJson(res, 200, { watch, first: first && first.entry ? first.entry : null });
@@ -529,7 +561,9 @@ const server = http.createServer(async (req, res) => {
     }
     const watchMatch = pathname.match(/^\/api\/watches\/(w_[a-f0-9]+)(\/check)?$/);
     if (watchMatch && req.method === 'POST' && watchMatch[2]) {
-      if (!isTrusted(req)) return forbidden(res);
+      const target = watchManager.get(watchMatch[1]);
+      if (!isTrusted(req) && !(target && target.kind === 'url' && isDemoTarget(target.target))) return forbidden(res);
+      if (rateLimited(req)) return sendJson(res, 429, { error: 'Too many detonations; try again in a minute.' });
       const r = await watchManager.check(watchMatch[1]);
       return sendJson(res, r.error ? 502 : 200, { watch: r.watch, entry: r.entry || null, error: r.error || null });
     }
@@ -544,9 +578,10 @@ const server = http.createServer(async (req, res) => {
       return res.end(demoCompromised ? DEMO_INSTALLER_COMPROMISED : DEMO_INSTALLER_CLEAN);
     }
     if (req.method === 'POST' && pathname === '/api/demo/compromise') {
-      if (!isTrusted(req)) return forbidden(res);
+      // Public: it only switches which of two fixed scripts /demo/install.sh serves.
+      if (rateLimited(req, 30)) return sendJson(res, 429, { error: 'Too many requests; try again in a minute.' });
       const body = await readJsonBody(req);
-      demoCompromised = typeof body.compromised === 'boolean' ? body.compromised : !demoCompromised;
+      setDemoCompromised(typeof body.compromised === 'boolean' ? body.compromised : !demoCompromised);
       return sendJson(res, 200, { compromised: demoCompromised });
     }
 

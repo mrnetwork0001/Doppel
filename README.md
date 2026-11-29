@@ -6,7 +6,7 @@ You hand Doppel the thing you were about to run: a `curl … | bash` installer, 
 
 Built for Fly.io Hacksgiving 2026 · App: [doppel-b64ts.sprites.app](https://doppel-b64ts.sprites.app) · Demo: `<VIDEO_URL>` · Code: [github.com/mrnetwork0001/Doppel](https://github.com/mrnetwork0001/Doppel)
 
-**Judges, start here:** open [the console](https://doppel-b64ts.sprites.app/app), go to **Drift watch**, press **Use demo installer → Start watching**, flip the demo upstream to **compromised**, then press **Check now**. In about 30 seconds you see a clean installer turn malicious: 9 honeytokens caught leaving in base64, a `.bashrc` backdoor rewound, risk 10 → 75, and a Slack alert sent through a Sprites connector. No login needed for presets; everything that runs arbitrary code asks for the admin token on a public deployment.
+**Judges, start here:** open [the console](https://doppel-b64ts.sprites.app/app), go to **Drift watch**, press **Use demo installer → Start watching**, flip the demo upstream to **compromised**, then press **Check now**. In about 30 seconds you see a clean installer turn malicious: 9 honeytokens caught leaving in base64, a `.bashrc` backdoor rewound, risk 10 → 75, and a Slack alert sent through a Sprites connector. No login needed: visitors can run the four presets, the drift demo on the built-in installer, a URL run of that installer, and npm checks of `left-pad`, `esbuild@0.24.0` and `core-js@3.39.0`. Anything that runs arbitrary code asks for the admin token.
 
 ---
 
@@ -246,10 +246,10 @@ flowchart LR
 - **The network is off for the payload.** bubblewrap gives it an empty network namespace; Seatbelt denies `network*`. The shims and hooks exist to *record* attempts, not to block them.
 - **The host filesystem is out of reach.** bubblewrap mounts `/` read-only, gives a private `/tmp`, and hides the user's home and the app directory; Seatbelt confines writes to the sandbox and denies reads of home and the app. Tested by escape attempts in `test/doppel.test.js` on both.
 - **Isolation is probed, not assumed.** Each strategy is chosen only after it successfully runs `true` (`selectIsolation`). On a Sprite, rootless bubblewrap is refused (the default user carries file capabilities), so Doppel uses `linux-bwrap-sudo`: bubblewrap is launched through passwordless sudo and `setpriv` drops the payload back to the `sprite` user with every capability cleared and `no_new_privs` set, so `sudo` inside the sandbox is refused. In plain Docker namespaces are blocked, so Doppel reports `none` in red and refuses custom code without the admin token.
-- **Arbitrary code needs the admin token.** Custom scripts, URL runs, npm checks, watches, checkpoint and Sprite restores require `Authorization: Bearer <token>`. Loopback is only trusted on a dev machine, never on a Sprite or Fly Machine, and never with proxy headers (`isTrusted`). Presets are open.
+- **Arbitrary code needs the admin token.** Custom scripts, arbitrary URL runs, npm checks and watches, checkpoint and Sprite restores require `Authorization: Bearer <token>`. A public demo mode allows only fixed inputs (Doppel's own `/demo/install.sh` and three well-known npm packages, `isDemoTarget` and `DEMO_NPM` in `src/server.js`), still sandboxed and rate-limited; the demo upstream reverts to clean after 10 minutes. Loopback is only trusted on a dev machine, never on a Sprite or Fly Machine, and never with proxy headers (`isTrusted`). Presets are open.
 - **Limits.** 64 KB scripts, 8 s run timeout (25 s for npm), 512 KB fetched scripts, 25 MB tarballs, 12 runs per minute per client, 50 watches, runs serialized.
 - **Verdicts are deterministic.** `doppel-rules-v1` assigns points per observed behavior; the LLM explains and cannot change the score.
-- **Tests:** 15 of 15 pass on macOS (Seatbelt) and 15 of 15 under Linux bubblewrap in a privileged container (see Test status).
+- **Tests:** 16 of 16 pass on macOS (Seatbelt); the suite also passed under Linux bubblewrap in a privileged container and on the Sprite itself (see Test status).
 
 ## What's real and what's simulated
 
@@ -273,7 +273,7 @@ Node.js 20+ (no npm dependencies) · `node:http`, `node:test`, global `fetch`/`F
 
 ```bash
 npm start                      # http://localhost:8080 (landing) and /app (console)
-npm test                       # 15 end-to-end tests, offline
+npm test                       # 16 end-to-end tests, offline
 npm link                       # optional: puts `doppel` and `doppel-mcp` on your PATH
 curl -fsSL http://localhost:8080/demo/install.sh | doppel
 doppel npm install left-pad --check-only
@@ -302,9 +302,9 @@ doppel npm install left-pad --check-only
 **Test status (2026-11-29, UTC):**
 
 ```
-macOS (Seatbelt), Node 26:                               ℹ tests 15  ℹ pass 15  ℹ fail 0
-Linux (bubblewrap 0.8.0, node:20-slim, privileged):      # tests 15  # pass 15  # fail 0
-Fly Sprite doppel (linux-bwrap-sudo, bubblewrap 0.11.1): ℹ tests 15  ℹ pass 15  ℹ fail 0
+macOS (Seatbelt), Node 26:                               ℹ tests 16  ℹ pass 16  ℹ fail 0
+Linux (bubblewrap 0.8.0, node:20-slim, privileged):      # tests 15  # pass 15  # fail 0   (before the demo-mode test was added)
+Fly Sprite doppel (linux-bwrap-sudo, bubblewrap 0.11.1): ℹ tests 16  ℹ pass 16  ℹ fail 0
 ```
 
 ## Deploying
@@ -358,8 +358,10 @@ integrations/github-actions-drift.yml  Daily wake-up for drift watches
 public/index.html, landing.js          Landing page
 public/app.html, app.js, console.css   Console: sidebar, views, drawer
 public/styles.css                      Shared design system
+public/logos.js, public/logos/         Partner marks for the connector UI
 scripts/sprite-setup.sh    Sprite bootstrap
-test/doppel.test.js        15 end-to-end tests (offline)
+test/doppel.test.js        16 end-to-end tests (offline)
+video/                     Demo film sources (Remotion + ElevenLabs); see video/README.md
 Dockerfile, fly.toml       Fly Machines deploy
 ```
 

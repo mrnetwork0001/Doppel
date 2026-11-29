@@ -194,7 +194,7 @@ test('API: custom scripts require trust; presets are open; proxied requests are 
     assert.equal(local.json.diskDiff.cleanArtifacts.length, 1);
     const restore = await post(port, '/api/checkpoint/restore', {}, { 'X-Forwarded-For': '203.0.113.9' });
     assert.equal(restore.status, 403);
-    const npmRemote = await post(port, '/api/npm', { spec: 'left-pad' }, { 'X-Forwarded-For': '203.0.113.9' });
+    const npmRemote = await post(port, '/api/npm', { spec: 'some-unknown-package' }, { 'X-Forwarded-For': '203.0.113.9' });
     assert.equal(npmRemote.status, 403);
   }
 });
@@ -420,4 +420,24 @@ test('Sprites connector discovery: /gateway/list is parsed and steps route throu
     if (prev === undefined) delete process.env.SPRITES_GATEWAY_URL;
     else process.env.SPRITES_GATEWAY_URL = prev;
   }
+});
+
+test('public demo mode: visitors can run the drift demo on the built-in installer, and nothing else', async () => {
+  const anon = { 'X-Forwarded-For': '203.0.113.50' };
+  const demo = `http://127.0.0.1:${port}/demo/install.sh`;
+  assert.equal((await post(port, '/api/demo/compromise', { compromised: false }, anon)).status, 200);
+  const w = await post(port, '/api/watches', { target: demo }, anon);
+  assert.equal(w.status, 200);
+  await post(port, '/api/demo/compromise', { compromised: true }, anon);
+  const chk = await post(port, `/api/watches/${w.json.watch.id}/check`, {}, anon);
+  assert.equal(chk.status, 200);
+  await post(port, '/api/demo/compromise', { compromised: false }, anon);
+  assert.equal((await post(port, '/api/detonate-url', { url: demo }, anon)).status, 200);
+  // Not the demo: still locked.
+  assert.equal((await post(port, '/api/detonate-url', { url: 'https://example.com/demo/install.sh' }, anon)).status, 403);
+  assert.equal((await post(port, '/api/detonate-url', { url: `http://127.0.0.1:${port}/demo/install.sh?x=1` }, anon)).status, 403);
+  assert.equal((await post(port, '/api/watches', { target: 'https://example.com/install.sh' }, anon)).status, 403);
+  assert.equal((await post(port, '/api/watches', { target: 'left-pad', kind: 'npm' }, anon)).status, 403);
+  assert.equal((await post(port, '/api/watches/tick', {}, anon)).status, 403);
+  assert.equal((await post(port, '/api/detonate', { customScript: 'id' }, anon)).status, 403);
 });
