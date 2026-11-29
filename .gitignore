@@ -3,3 +3,10 @@ node_modules/
 .env.*
 *.log
 .DS_Store
+
+# demo film (only its sources are committed)
+video/node_modules/
+video/out/
+video/.cache/
+video/public/footage/
+video/public/stills/
