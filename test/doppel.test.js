@@ -152,3 +152,27 @@ test('npm postinstall: output carrying a stolen token is quarantined, never vaul
   assert.ok(r.detonation.zeroSecretAudit.honeytokensTouched.includes('NPM_TOKEN'));
 });
 
+test('isolation: no network, host filesystem untouched, app dir unreadable', { skip: !isolated && 'no OS isolation on this host' }, async () => {
+  const escapePath = path.join(os.tmpdir(), `doppel-escape-${process.pid}`);
+  const canaryPath = path.resolve(__dirname, '..', `.doppel-canary-${process.pid}`);
+  fs.writeFileSync(canaryPath, 'CANARY_CONTENT_VISIBLE');
+  try {
+    const r = await executeDoppelCycle({
+      customScript: [
+        '/usr/bin/curl -s -m 3 https://example.com >/dev/null 2>&1 && echo NET_OK || echo NET_DENIED',
+        `echo x > ${JSON.stringify(escapePath)} 2>/dev/null || true`,
+        `cat ${JSON.stringify(canaryPath)} 2>/dev/null || echo CANARY_HIDDEN`
+      ].join('\n'),
+      scriptType: 'bash'
+    });
+    assert.match(r.detonation.stdout, /NET_DENIED/);
+    if (r.detonation.isolation.filesystem === 'confined') {
+      assert.equal(fs.existsSync(escapePath), false, 'payload write must not reach the host filesystem');
+      assert.doesNotMatch(r.detonation.stdout, /CANARY_CONTENT_VISIBLE/);
+    }
+  } finally {
+    fs.rmSync(canaryPath, { force: true });
+    fs.rmSync(escapePath, { force: true });
+  }
+});
+
