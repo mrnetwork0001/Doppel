@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Doppel: a stunt double for sketchy scripts</title>
+  <meta name="description" content="Doppel runs untrusted installers and scripts in a disposable, network-less sandbox on a Fly Sprite, keeps only the output you wanted, and rewinds the workspace to a verified snapshot." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    /* Side margins at half the default width */
+    .landing .wrap { max-width: none; padding-inline: max(16px, calc((100vw - 1180px) / 4 + 12px)); }
+    .hero { padding: 72px 0 40px; }
+    .hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: end; }
+    .hero-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin: 30px 0 26px; }
+    .timecode { display: inline-flex; gap: 8px; align-items: center; }
+    @media (max-width: 1000px) { .hero-grid { grid-template-columns: 1fr; gap: 36px; } }
+
+    .fig-body { padding: 18px; }
+    .fig-title { font-size: 15px; font-weight: 500; }
+    .fig-origin { font: 12px var(--mono); color: var(--ink-3); margin-top: 4px; word-break: break-all; }
+    .hashes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0; }
+    .hash { border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-width: 0; }
+    .hash b { display: block; font: 500 10.5px var(--mono); color: var(--ink-3); letter-spacing: .06em; text-transform: uppercase; }
+    .hash span { display: block; font: 12px var(--mono); margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .events { list-style: none; margin: 0; padding: 0; font: 12.5px/1.5 var(--mono); }
+    .events li { display: grid; grid-template-columns: 22px 1fr; padding: 7px 0; border-top: 1px dashed var(--line); }
+    .events li:first-child { border-top: 0; }
+    .verdict { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .score { font-family: var(--serif); font-size: 40px; line-height: 1; }
+
+    .compare { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+    .compare > div { padding: 26px; }
+    .compare > div + div { border-left: 1px solid var(--line); background: var(--surface); }
+    .compare-row { display: grid; grid-template-columns: 120px 1fr; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); font-size: 14px; }
+    .compare-row:first-of-type { border-top: 0; }
+    .compare-row .k { font: 12px var(--mono); color: var(--ink-3); padding-top: 2px; }
+    @media (max-width: 860px) { .compare { grid-template-columns: 1fr; } .compare > div + div { border-left: 0; border-top: 1px solid var(--line); } }
+
+    .step { padding: 24px 20px; border-right: 1px solid var(--line); min-height: 250px; display: flex; flex-direction: column; gap: 10px; transition: background .2s; }
+    .step:last-child { border-right: 0; }
+    .step:hover { background: var(--surface); }
+    .step-num { font: 12px var(--mono); color: var(--accent); }
+    .step h3 { font-family: var(--serif); font-size: 28px; line-height: 1.05; }
+    .step p { margin: 0; color: var(--ink-2); font-size: 14px; }
+    .step code { margin-top: auto; font-size: 11.5px; color: var(--ink-3); }
+    @media (max-width: 960px) { .step { border-right: 0; border-bottom: 1px solid var(--line); min-height: 0; } }
+
+    .proof-list { list-style: none; margin: 0; padding: 0; }
+    .proof-list li { display: grid; grid-template-columns: 26px 1fr; padding: 12px 0; border-top: 1px solid var(--line); font-size: 14px; }
+    .proof-list li:first-child { border-top: 0; }
+    .proof-list .m { font-family: var(--mono); }
+
+    .feature { display: flex; flex-direction: column; gap: 10px; min-height: 210px; transition: border-color .2s, background .2s; }
+    .feature:hover { border-color: var(--line-strong); background: var(--raised); }
+    .feature h3 { font-family: var(--serif); font-size: 28px; line-height: 1.05; }
+    .feature p { margin: 0; font-size: 14px; }
+    .feature .step-num { font: 12px var(--mono); color: var(--accent); }
+    .closing { text-align: center; padding: 110px 0; border-top: 1px solid var(--line); }
+    .closing .display { font-size: clamp(40px, 6vw, 68px); }
+  </style>
+</head>
+<body class="landing">
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>DOPPEL</a>
+      <div class="nav-spacer"></div>
+      <nav class="nav-links">
+        <a href="#problem">Problem</a>
+        <a href="#how">How it works</a>
+        <a href="#proof">Proof</a>
+        <a href="#connectors">Connectors</a>
+        <a href="#everywhere">Everywhere</a>
+        <a href="#run">Run it</a>
+      </nav>
+      <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mnav"><span></span><span></span><span></span></button>
+    </div>
+    <div class="mbackdrop" id="mbackdrop"></div>
+    <div class="mnav" id="mnav" role="dialog" aria-label="Menu">
+      <div class="mhead"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>DOPPEL</a><button class="mclose" id="mclose" type="button" aria-label="Close menu">&times;</button></div>
+      <a href="#problem">Problem</a>
+      <a href="#how">How it works</a>
+      <a href="#proof">Proof</a>
+      <a href="#connectors">Connectors</a>
+      <a href="#everywhere">Everywhere you install</a>
+      <a href="#run">Run it</a>
+      <a class="btn btn-primary mcta" href="/app">Open the console →</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="eyebrow rise" style="--d:0ms"><span class="dot"></span>Fly.io Sprites · Hacksgiving 2026</div>
+          <h1 class="display rise" style="--d:80ms;margin-top:22px">Let your <em>stunt double</em> run the sketchy script.</h1>
+          <p class="lede rise" style="--d:160ms">
+            Doppel runs untrusted installers and scripts in a disposable, network-less sandbox on a Fly Sprite.
+            You get back only the file you wanted, and the workspace is rewound to a byte-identical snapshot.
+            Planted honeytoken credentials catch anything that tries to steal on the way out.
+          </p>
+          <div class="hero-ctas rise" style="--d:240ms">
+            <a class="btn btn-primary" href="/app">Open the console →</a>
+            <button id="btn-sample" class="btn btn-ghost" type="button">Detonate a sample</button>
+            <a class="btn btn-ghost" href="#how">How it works</a>
+          </div>
+          <div class="tags rise" style="--d:320ms">
+            <span class="chip">Sprite checkpoints</span>
+            <span class="chip">Sprites Connectors</span>
+            <span class="chip">sandbox-exec · bubblewrap</span>
+            <span class="chip">honeytokens</span>
+            <span class="chip">AI-agent guard</span>
+            <span class="chip">SHA-256 manifests</span>
+            <span class="chip timecode accent" id="timecode">⏱ --:--.---</span>
+          </div>
+        </div>
+
+        <figure class="rise" style="--d:200ms;margin:0">
+          <div class="figure">
+            <div class="figure-bar">
+              <span class="lights"><i></i><i></i><i></i></span>
+              <span id="fig-run">run_…</span>
+              <span style="flex:1"></span>
+              <span id="fig-iso">…</span>
+            </div>
+            <div class="fig-body">
+              <div class="fig-title" id="fig-title">Waiting for the first run…</div>
+              <div class="fig-origin" id="fig-origin"></div>
+              <div class="hashes">
+                <div class="hash"><b>Checkpoint zero</b><span id="fig-h0" class="ok">—</span></div>
+                <div class="hash"><b>After payload</b><span id="fig-h1" class="err">—</span></div>
+                <div class="hash"><b>After rewind</b><span id="fig-h2" class="ok">—</span></div>
+              </div>
+              <ul class="events" id="fig-events"></ul>
+              <div class="verdict">
+                <div>
+                  <div class="panel-label">Verdict</div>
+                  <div id="fig-verdict" class="mono" style="margin-top:6px">—</div>
+                </div>
+                <div style="text-align:right">
+                  <div class="panel-label">Risk</div>
+                  <div class="score" id="fig-score">—</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <figcaption class="caption">Fig. 1: the latest run on this server, read live from <code>/api/status</code>.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div class="stats reveal" style="margin-top:36px">
+        <div class="stat"><div class="stat-num" id="s-runs">0</div><div class="stat-label">detonations</div></div>
+        <div class="stat"><div class="stat-num" id="s-wiped">0</div><div class="stat-label">hostile changes discarded</div></div>
+        <div class="stat"><div class="stat-num" id="s-honey">0</div><div class="stat-label">honeytokens touched</div></div>
+        <div class="stat"><div class="stat-num" id="s-exfil">0</div><div class="stat-label">exfil attempts refused</div></div>
+        <div class="stat"><div class="stat-num" id="s-rewind">0</div><div class="stat-label">ms avg. rewind</div></div>
+      </div>
+    </div>
+
+    <section class="section" id="problem" style="border-top:0">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="section-num">01 / Problem</div>
+          <div>
+            <h2 class="h2">You want the <em>output</em>. Not the side effects.</h2>
+            <p class="lede">A viral <code>curl | bash</code> converter, a price-drop script from a random repo, an npm package with a postinstall hook. Each does something useful, and each might also do something else.</p>
+          </div>
+        </div>
+        <div class="compare reveal">
+          <div>
+            <div class="panel-label" style="margin-bottom:12px">On your laptop</div>
+            <div class="compare-row"><span class="k">Credentials</span><span>Reads every key in your shell env and <code>~/.npmrc</code>.</span></div>
+            <div class="compare-row"><span class="k">Persistence</span><span>Appends an alias to <code>~/.bashrc</code> and drops a cron job you'll find months later.</span></div>
+            <div class="compare-row"><span class="k">Network</span><span>Ships what it found to a host registered last week.</span></div>
+            <div class="compare-row"><span class="k">Output</span><span>Writes a "report" with your token smuggled inside, which you then upload.</span></div>
+          </div>
+          <div>
+            <div class="panel-label accent" style="margin-bottom:12px">On a Doppel</div>
+            <div class="compare-row"><span class="k">Credentials</span><span>There are none. Honeytokens sit where keys would be, so a theft attempt shows up as a hit.</span></div>
+            <div class="compare-row"><span class="k">Persistence</span><span>Every change outside <code>workspace/output/</code> is diffed, listed, then rewound.</span></div>
+            <div class="compare-row"><span class="k">Network</span><span>Egress is blocked by the OS sandbox. Attempted calls are recorded and refused.</span></div>
+            <div class="compare-row"><span class="k">Output</span><span>Only files that pass a 5-point release contract leave; one with a planted token is quarantined.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="section-num">02 / How it works</div>
+          <div>
+            <h2 class="h2">Five steps, <em>every run</em>.</h2>
+            <p class="lede">Each step's evidence is recorded in the run report and in the forensic certificate that ships with your file.</p>
+          </div>
+        </div>
+        <div class="grid-5 reveal">
+          <div class="step"><span class="step-num">01</span><h3>Snapshot</h3><p>Checkpoint Zero: copy the workspace and hash every file into a SHA-256 manifest.</p><code>createCheckpoint()</code></div>
+          <div class="step"><span class="step-num">02</span><h3>Detonate</h3><p>Run the payload under OS isolation, with a fresh environment that holds honeytokens only.</p><code>bwrap · sandbox-exec</code></div>
+          <div class="step"><span class="step-num">03</span><h3>Diff</h3><p>Classify every created, modified or deleted file: wanted output, dropped file, or tampering.</p><code>diffAgainstCheckpoint()</code></div>
+          <div class="step"><span class="step-num">04</span><h3>Release</h3><p>Output must pass the contract: right path, intact hash, UTF-8, no honeytoken inside.</p><code>Doppel.ReleaseContract.v1</code></div>
+          <div class="step"><span class="step-num">05</span><h3>Rewind</h3><p>Restore Checkpoint Zero and prove the manifest hash matches, with zero residual bytes.</p><code>restoreCheckpoint()</code></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="proof">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="section-num">03 / Proof</div>
+          <div>
+            <h2 class="h2">What it proves, and <em>what it doesn't</em>.</h2>
+            <p class="lede">Security tools should say where their guarantees end. This server is currently running with <span id="proof-iso" class="mono accent">…</span>.</p>
+          </div>
+        </div>
+        <div class="grid-2 reveal">
+          <div class="card">
+            <div class="panel-label ok" style="margin-bottom:10px">Verified on every run</div>
+            <ul class="proof-list">
+              <li><span class="ok">✓</span><span>No real credential is in the payload environment; it is built from scratch, not inherited.</span></li>
+              <li><span class="ok">✓</span><span>Honeytoken use in stdout, files, or outbound calls is detected and attributed.</span></li>
+              <li><span class="ok">✓</span><span>Outbound calls via <span class="m">curl, wget, nc, ssh</span> and Python sockets are recorded and refused.</span></li>
+              <li><span class="ok">✓</span><span>Post-rewind manifest hash equals Checkpoint Zero, with residual bytes counted per file.</span></li>
+              <li><span class="ok">✓</span><span>The verdict comes from deterministic rules; the LLM only explains it.</span></li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="panel-label warn" style="margin-bottom:10px">Known limits</div>
+            <ul class="proof-list">
+              <li><span class="warn">!</span><span>Static indicators (URLs and key names in source) are heuristics, labelled as such.</span></li>
+              <li><span class="warn">!</span><span>A payload can call network binaries by absolute path; the OS sandbox blocks it, but the shim won't log it.</span></li>
+              <li><span class="warn">!</span><span>The per-run rewind covers the detonation workspace. Whole-machine rewind uses native Sprite checkpoints, which restart the Sprite.</span></li>
+              <li><span class="warn">!</span><span>On a host with no isolation available, Doppel says so and refuses custom scripts without an admin token.</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="connectors">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="section-num">04 / Connectors</div>
+          <div>
+            <h2 class="h2">Keys stay in the <em>control plane</em>.</h2>
+            <p class="lede">On a Sprite, partner APIs are reached through Sprites Connectors at <code>api.sprites.dev/v1/gateway/&lt;provider&gt;/&lt;connection&gt;</code>, so no key is held in the VM. Each step reports whether it really called out, or ran locally.</p>
+          </div>
+        </div>
+        <div class="card reveal" style="padding:6px 16px">
+          <table class="table">
+            <thead><tr><th style="width:18%">Connector</th><th>Role in Doppel</th><th style="width:16%">On this server</th></tr></thead>
+            <tbody id="conn-rows"><tr><td colspan="3" class="faint">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="everywhere">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="section-num">05 / Everywhere you install</div>
+          <div>
+            <h2 class="h2">Your agent, <em>wherever code gets in</em>.</h2>
+            <p class="lede">Doppel is a personal agent: it acts for you in the terminal, in front of your coding agent, and on a schedule while you sleep.</p>
+          </div>
+        </div>
+        <div class="grid-3 reveal feature-grid">
+          <div class="card feature"><span class="step-num">curl … | doppel</span><h3>Pipe to the double, not to bash</h3><p class="muted">Swap <code>| bash</code> for <code>| doppel</code>. You get the verdict, and the clean output files land in <code>./doppel-out/</code>.</p></div>
+          <div class="card feature"><span class="step-num">doppel npm install</span><h3>An install gate</h3><p class="muted">Typosquat distance, version age and tarball integrity are checked, then the install scripts run in the sandbox. It only installs if the verdict is clean.</p></div>
+          <div class="card feature"><span class="step-num">drift watch</span><h3>Catches the day it turns bad</h3><p class="muted">Re-runs an installer on a schedule, fingerprints what it <em>does</em>, and posts to Slack through a Sprites connector when that changes.</p></div>
+          <div class="card feature"><span class="step-num">claude code hook · mcp</span><h3>A stunt double for your AI agent</h3><p class="muted">Coding agents love <code>curl | sh</code>. A PreToolUse hook runs it in Doppel first and blocks hostile installs, with the reason.</p></div>
+          <div class="card feature"><span class="step-num">badge</span><h3>"Doppel-verified"</h3><p class="muted">Every script hash and npm version gets a live badge that links to its latest report. Put one next to your install command.</p></div>
+          <div class="card feature"><span class="step-num">encoded exfil</span><h3>Base64 can't hide it</h3><p class="muted">Honeytokens are matched after URL, base64 and hex decoding, so <code>env | base64 | curl</code> is still caught and attributed.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="run">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="section-num">06 / Run it</div>
+          <div>
+            <h2 class="h2">One process. <em>No build step.</em></h2>
+            <p class="lede">Zero npm dependencies. The same Node server serves this page, the console and the API on port 8080.</p>
+          </div>
+        </div>
+        <div class="grid-2 reveal">
+          <pre class="code"><span class="c"># locally (macOS uses sandbox-exec, Linux uses bubblewrap)</span>
+npm start
+open http://localhost:8080
+
+<span class="c"># detonate a preset from the terminal</span>
+curl -s localhost:8080/api/detonate \
+  -H 'content-type: application/json' \
+  -d '{"presetId":"npm-postinstall-typosquat"}'</pre>
+          <pre class="code"><span class="c"># on a Fly Sprite</span>
+sprite create doppel
+sprite exec -s doppel -- bash -lc \
+  'git clone &lt;repo&gt; app &amp;&amp; cd app &amp;&amp; npm run sprite:setup'
+sprite url update -s doppel --auth public
+
+<span class="c"># custom scripts need the admin token</span>
+<span class="k">export</span> DOPPEL_ADMIN_TOKEN=$(openssl rand -hex 24)</pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing">
+      <div class="wrap reveal">
+        <div class="eyebrow" style="margin-bottom:22px"><span class="dot"></span>Ready when you are</div>
+        <h2 class="display">Don't run it. <em>Send the double.</em></h2>
+        <div style="margin-top:34px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <a class="btn btn-primary" href="/app">Open the console →</a>
+          <a class="btn btn-ghost" href="/api/status">View raw status JSON</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap">
+      <span>DOPPEL · built for Fly.io Hacksgiving 2026</span>
+      <span id="foot-runtime">—</span>
+    </div>
+  </footer>
+
+  <script src="/landing.js"></script>
+</body>
+</html>
