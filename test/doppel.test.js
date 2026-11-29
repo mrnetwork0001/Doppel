@@ -250,3 +250,12 @@ test('live connectors: Ollama and Slack make real HTTP calls when configured; fa
   }
 });
 
+test('behavioral memory: repeat payload matches its own family with high cosine similarity', async () => {
+  const before = connectorsPipeline.getPineconeStats().totalVectors;
+  const r = await executeDoppelCycle({ presetId: 'sketchy-tampermonkey-coupon-scraper' });
+  const pm = r.connectorsReport.pineconeMemory;
+  assert.equal(pm.totalVectorsInIndex, before + 1);
+  assert.equal(pm.vectorDimension, 8);
+  assert.ok(pm.topMatch.score > 0.85);
+});
+
