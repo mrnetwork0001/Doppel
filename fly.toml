@@ -1,0 +1,32 @@
+# Fly Machines deploy (alternative to running on a Sprite).
+# Set the admin token before deploying:  fly secrets set DOPPEL_ADMIN_TOKEN=$(openssl rand -hex 24)
+
+app = "doppel-stunt-double"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  HOST = "0.0.0.0"
+  DOPPEL_SANDBOX_ROOT = "/tmp/doppel-sandbox"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/healthz"
+    timeout = "3s"
+
+[[vm]]
+  memory = "1gb"
+  cpu_kind = "shared"
+  cpus = 1
