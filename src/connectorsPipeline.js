@@ -163,7 +163,8 @@ const PROVIDER_ALIASES = {
   BOX: ['box'],
   PINECONE: ['pinecone'],
   APIFY: ['apify'],
-  OPENROUTER: ['openrouter']
+  OPENROUTER: ['openrouter'],
+  GEMINI: ['gemini']
 };
 
 function collectGatewayEntries(node, out, keyHint) {
@@ -248,6 +249,12 @@ const TRANSPORTS = {
           }
         : null
     ),
+  gemini: () =>
+    resolveTransport('GEMINI', () =>
+      process.env.GEMINI_API_KEY
+        ? { base: 'https://generativelanguage.googleapis.com', headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY } }
+        : null
+    ),
   openrouter: () =>
     resolveTransport('OPENROUTER', () =>
       process.env.OPENROUTER_API_KEY
@@ -292,7 +299,10 @@ class ConnectorsPipeline {
     this.pineconeIndex = SEEDED_PINECONE_VECTORS.map((item) => ({ ...item, values: featureDictToVector(item.features) }));
     this.boxVaultItems = [];
     this.rdapCache = new Map();
+    this.apifyCache = new Map();
     this.pineconeSeeded = false;
+    this.pineconeReady = null;
+    this.boxFolderId = null;
   }
 
   describeDiscovery() {
@@ -307,9 +317,12 @@ class ConnectorsPipeline {
     return CONNECTORS.map((c) => {
       if (c.key === 'typesafe') return { ...c, mode: 'local', configured: true };
       let t = TRANSPORTS[c.key]();
-      if (c.key === 'ollama' && !t.mode) {
-        const or = TRANSPORTS.openrouter();
-        if (or.mode) return { ...c, partner: 'OpenRouter (LLM)', mode: or.mode, configured: true, endpoint: redactUrl(or.base) };
+      if (c.key === 'ollama') {
+        const llms = ['ollama', 'gemini', 'openrouter'].map((n) => ({ n, t: TRANSPORTS[n]() })).filter((x) => x.t.mode);
+        if (llms.length) {
+          const names = llms.map((x) => (x.n === 'ollama' ? 'Ollama' : x.n === 'gemini' ? 'Gemini' : 'OpenRouter'));
+          return { ...c, partner: names.join(' → '), mode: llms[0].t.mode, configured: true, endpoint: redactUrl(llms[0].t.base) };
+        }
       }
       return {
         ...c,
@@ -384,45 +397,68 @@ class ConnectorsPipeline {
     }
     const data = { inspectedOrigin: detonation.origin, host, domain: host ? registrableDomain(host) : null, flags: [] };
 
+    // The public RDAP domain check always runs; the Apify crawl adds what the origin page actually serves.
+    const rdap = await this._rdap(data);
     const t = TRANSPORTS.apify();
-    if (t.mode && /^https?:/i.test(detonation.origin)) {
-      const actor = (process.env.APIFY_ACTOR || 'apify~rag-web-browser').replace('/', '~');
-      const url = `${t.base}/v2/acts/${actor}/run-sync-get-dataset-items?timeout=45`;
-      const r = await httpCall({
-        url,
-        headers: t.headers,
-        json: { query: detonation.origin, maxResults: 1, outputFormats: ['markdown'] },
-        timeoutMs: 60000
-      });
-      if (r.ok && Array.isArray(r.json)) {
-        const item = r.json[0] || {};
-        const content = String(item.markdown || item.text || '').slice(0, 200000);
-        data.crawl = { actor, items: r.json.length, contentChars: content.length, title: (item.metadata && item.metadata.title) || null };
-        for (const p of SUSPICIOUS_SOURCE_PATTERNS) if (p.re.test(content)) data.flags.push(`origin content ${p.flag}`);
-        if (!content) data.flags.push('origin returned no content (dead or blocking crawlers)');
-        return this._step(1, 'apify', { mode: t.mode, endpoint: redactUrl(url), httpMethod: 'POST', httpStatus: r.status, latencyMs: r.latencyMs, data });
-      }
-      const local = await this._rdap(data);
+    const crawlable = /^https?:/i.test(detonation.origin) && data.host && data.host.includes('.') && !/^(localhost|\d{1,3}(\.\d{1,3}){3})$/i.test(data.host);
+    if (!t.mode || !crawlable) {
       return this._step(1, 'apify', {
-        mode: 'fallback',
-        endpoint: redactUrl(url),
-        httpMethod: 'POST',
-        httpStatus: r.status,
-        latencyMs: r.latencyMs,
-        error: r.error || `HTTP ${r.status}: ${r.text.slice(0, 200)}`,
-        data: local.data
+        mode: 'local',
+        endpoint: rdap.endpoint,
+        httpMethod: rdap.endpoint ? 'GET' : null,
+        httpStatus: rdap.status,
+        latencyMs: rdap.latencyMs,
+        note: t.mode ? 'Origin is local or not a URL: no crawl, RDAP only.' : 'Apify not configured: using the public RDAP registry for domain age.',
+        data: rdap.data
       });
     }
 
-    const local = await this._rdap(data);
+    const out = { ...rdap.data, flags: [...rdap.data.flags] };
+    const cached = this.apifyCache.get(detonation.origin);
+    if (cached && Date.now() - cached.at < 6 * 3600 * 1000) {
+      out.crawl = { ...cached.crawl, cached: true };
+      out.flags.push(...cached.flags);
+      return this._step(1, 'apify', { mode: t.mode, endpoint: cached.endpoint, httpMethod: 'POST', httpStatus: cached.status, latencyMs: 0, note: 'Crawl result cached for 6 hours to save Apify credits.', data: out });
+    }
+
+    // The Sprites Apify connector exposes the /v2/actors API: start a run, wait for it, read its dataset.
+    const actor = (process.env.APIFY_ACTOR || 'apify~rag-web-browser').replace('/', '~');
+    const runsUrl = `${t.base}/v2/${t.mode === 'gateway' ? 'actors' : 'acts'}/${actor}/runs?waitForFinish=60`;
+    const r1 = await httpCall({
+      url: runsUrl,
+      headers: t.headers,
+      json: { query: detonation.origin, maxResults: 1, outputFormats: ['markdown'] },
+      timeoutMs: 75000
+    });
+    const run = r1.json && r1.json.data;
+    if (!r1.ok || !run || run.status !== 'SUCCEEDED' || !run.defaultDatasetId) {
+      return this._step(1, 'apify', {
+        mode: 'fallback',
+        endpoint: redactUrl(runsUrl),
+        httpMethod: 'POST',
+        httpStatus: r1.status,
+        latencyMs: r1.latencyMs,
+        error: r1.error || (run ? `actor run ${run.status}` : `HTTP ${r1.status}: ${r1.text.slice(0, 200)}`),
+        data: rdap.data
+      });
+    }
+    const r2 = await httpCall({ url: `${t.base}/v2/datasets/${run.defaultDatasetId}/items?clean=true&limit=1`, method: 'GET', headers: t.headers, timeoutMs: 20000 });
+    const item = (Array.isArray(r2.json) && r2.json[0]) || {};
+    const content = String(item.markdown || item.text || '').slice(0, 200000);
+    const crawlFlags = [];
+    for (const p of SUSPICIOUS_SOURCE_PATTERNS) if (p.re.test(content)) crawlFlags.push(`origin content ${p.flag}`);
+    if (!content) crawlFlags.push('origin served no readable content (dead, or blocks crawlers)');
+    const crawl = { actor, runId: run.id, contentChars: content.length, title: (item.metadata && item.metadata.title) || null, excerpt: content.slice(0, 280) };
+    this.apifyCache.set(detonation.origin, { at: Date.now(), crawl, flags: crawlFlags, endpoint: redactUrl(runsUrl), status: r1.status });
+    out.crawl = crawl;
+    out.flags.push(...crawlFlags);
     return this._step(1, 'apify', {
-      mode: 'local',
-      endpoint: local.endpoint,
-      httpMethod: local.endpoint ? 'GET' : null,
-      httpStatus: local.status,
-      latencyMs: local.latencyMs,
-      note: 'Apify not configured: using the public RDAP registry for domain age.',
-      data: local.data
+      mode: t.mode,
+      endpoint: redactUrl(runsUrl),
+      httpMethod: 'POST',
+      httpStatus: r1.status,
+      latencyMs: r1.latencyMs + r2.latencyMs,
+      data: out
     });
   }
 
@@ -522,23 +558,15 @@ class ConnectorsPipeline {
       notableBehaviors: risk.reasons.map((r) => r.why),
       generatedBy: 'template'
     };
-    let t = TRANSPORTS.ollama();
-    let provider = 'ollama';
-    if (!t.mode) {
-      const or = TRANSPORTS.openrouter();
-      if (or.mode) {
-        t = or;
-        provider = 'openrouter';
-      }
-    }
-    if (!t.mode) {
+    const providers = ['ollama', 'gemini', 'openrouter'].map((name) => ({ name, t: TRANSPORTS[name]() })).filter((p) => p.t.mode);
+    if (!providers.length) {
       return this._step(2, 'ollama', {
         mode: 'local',
         endpoint: null,
         httpMethod: null,
         httpStatus: null,
         latencyMs: 0,
-        note: 'No LLM connector configured (Ollama or OpenRouter): summary generated from a template.',
+        note: 'No LLM connector configured (Ollama, Gemini or OpenRouter): summary generated from a template.',
         data: base
       });
     }
@@ -557,73 +585,99 @@ class ConnectorsPipeline {
       risk: { score: risk.score, disposition: risk.disposition, reasons: risk.reasons.map((r) => r.why) },
       stdoutTail: detonation.stdout.slice(-1500)
     };
-    const messages = [
-      {
-        role: 'system',
-        content:
-          'You are a malware analyst writing for a non-expert who wanted to use the output of an untrusted script. ' +
-          'You are given evidence collected while the script ran in a sandbox. Do not change the risk score. ' +
-          'Reply with JSON only: {"summary": string (max 3 sentences), "notable_behaviors": string[] (max 5), "advice": string (1 sentence)}.'
-      },
-      { role: 'user', content: JSON.stringify(evidence) }
-    ];
-
-    let url;
-    let r;
-    let content;
-    let model;
+    const system =
+      'You are a malware analyst writing for a non-expert who wanted to use the output of an untrusted script. ' +
+      'You are given evidence collected while the script ran in a sandbox. Do not change the risk score. ' +
+      'Facts you must respect: the script ran inside an isolated sandbox, not on the user\'s machine; the sandbox held NO real credentials, ' +
+      'so every credential in the evidence is a planted fake (honeytoken) and nothing real was stolen; every file change was rewound; ' +
+      'network calls were refused. Describe what the script TRIED to do and whether the user should use its output or run it for real. ' +
+      'Never tell the user to rotate or revoke keys because of this run. ' +
+      'Reply with JSON only: {"summary": string (max 3 sentences), "notable_behaviors": string[] (max 5), "advice": string (1 sentence)}.';
     const timeoutMs = Number(process.env.OLLAMA_TIMEOUT_MS || 45000);
-    if (provider === 'ollama') {
-      // Ollama Cloud (the Sprites connector) serves cloud models; a local daemon usually has llama3.2.
-      model = process.env.OLLAMA_MODEL || (t.mode === 'gateway' || /ollama\.com/.test(t.base) ? 'gpt-oss:20b' : 'llama3.2');
-      url = `${t.base}/api/chat`;
-      r = await httpCall({ url, headers: t.headers, timeoutMs, json: { model, stream: false, format: 'json', options: { temperature: 0.2 }, messages } });
-      content = r.json && r.json.message && r.json.message.content;
-    } else {
-      model = process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.1-8b-instruct';
-      const body = { model, temperature: 0.2, response_format: { type: 'json_object' }, messages };
-      url = /\/v1$/.test(t.base) ? `${t.base}/chat/completions` : `${t.base}/v1/chat/completions`;
-      r = await httpCall({ url, headers: t.headers, timeoutMs, json: body });
-      if (r.status === 404 && !/\/v1$/.test(t.base)) {
-        url = `${t.base}/chat/completions`;
-        r = await httpCall({ url, headers: t.headers, timeoutMs, json: body });
+    const parseJson = (content) => {
+      try {
+        return content ? JSON.parse(String(content).replace(/^```(?:json)?\s*|\s*```$/g, '')) : null;
+      } catch {
+        return null;
       }
-      content = r.json && r.json.choices && r.json.choices[0] && r.json.choices[0].message && r.json.choices[0].message.content;
+    };
+
+    // Try each configured model provider in order; the first valid JSON answer wins.
+    const attempts = [];
+    let latency = 0;
+    for (const { name, t } of providers) {
+      const tries = [];
+      if (name === 'ollama') {
+        const model = process.env.OLLAMA_MODEL || (t.mode === 'gateway' || /ollama\.com/.test(t.base) ? 'gpt-oss:20b' : 'llama3.2');
+        tries.push({
+          model,
+          url: `${t.base}/api/chat`,
+          json: { model, stream: false, format: 'json', options: { temperature: 0.2 }, messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(evidence) }] },
+          pick: (j) => j && j.message && j.message.content
+        });
+      } else if (name === 'gemini') {
+        const models = process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash'];
+        for (const model of models) {
+          tries.push({
+            model,
+            url: `${t.base}/v1beta/models/${model}:generateContent`,
+            json: {
+              systemInstruction: { parts: [{ text: system }] },
+              contents: [{ role: 'user', parts: [{ text: JSON.stringify(evidence) }] }],
+              generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+            },
+            pick: (j) => j && j.candidates && j.candidates[0] && j.candidates[0].content && (j.candidates[0].content.parts || []).map((p) => p.text || '').join(''),
+            retryOn: [404, 429, 500, 503]
+          });
+        }
+      } else {
+        const model = process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.1-8b-instruct';
+        tries.push({
+          model,
+          url: /\/v1$/.test(t.base) ? `${t.base}/chat/completions` : `${t.base}/v1/chat/completions`,
+          json: { model, temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(evidence) }] },
+          pick: (j) => j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content
+        });
+      }
+
+      for (const attempt of tries) {
+        const r = await httpCall({ url: attempt.url, headers: t.headers, timeoutMs, json: attempt.json });
+        latency += r.latencyMs;
+        const parsed = r.ok ? parseJson(attempt.pick(r.json)) : null;
+        if (parsed && typeof parsed.summary === 'string') {
+          const label = name === 'ollama' ? 'Ollama' : name === 'gemini' ? 'Google Gemini' : 'OpenRouter';
+          return this._step(2, 'ollama', {
+            partner: attempts.length ? `${label} (after ${attempts.map((a) => a.provider).join(', ')} failed)` : label,
+            mode: t.mode,
+            endpoint: redactUrl(attempt.url),
+            httpMethod: 'POST',
+            httpStatus: r.status,
+            latencyMs: latency,
+            error: attempts.length ? attempts.map((a) => `${a.provider}: ${a.error}`).join(' | ').slice(0, 400) : null,
+            data: {
+              ...base,
+              model: `${name}:${attempt.model}`,
+              executiveSummary: parsed.summary.slice(0, 1200),
+              notableBehaviors: Array.isArray(parsed.notable_behaviors) ? parsed.notable_behaviors.slice(0, 5).map(String) : base.notableBehaviors,
+              advice: typeof parsed.advice === 'string' ? parsed.advice.slice(0, 400) : null,
+              generatedBy: 'llm'
+            }
+          });
+        }
+        const err = r.error || (r.ok ? 'model did not return the expected JSON' : `HTTP ${r.status}: ${r.text.slice(0, 160)}`);
+        attempts.push({ provider: `${name}:${attempt.model}`, error: err, status: r.status, url: attempt.url });
+        if (!(attempt.retryOn && attempt.retryOn.includes(r.status))) break;
+      }
     }
 
-    let parsed = null;
-    try {
-      parsed = content ? JSON.parse(String(content).replace(/^```(?:json)?\s*|\s*```$/g, '')) : null;
-    } catch {
-      parsed = null;
-    }
-    const partner = provider === 'ollama' ? 'Ollama' : 'OpenRouter (LLM)';
-    if (r.ok && parsed && typeof parsed.summary === 'string') {
-      return this._step(2, 'ollama', {
-        partner,
-        mode: t.mode,
-        endpoint: redactUrl(url),
-        httpMethod: 'POST',
-        httpStatus: r.status,
-        latencyMs: r.latencyMs,
-        data: {
-          ...base,
-          model: `${provider}:${model}`,
-          executiveSummary: parsed.summary.slice(0, 1200),
-          notableBehaviors: Array.isArray(parsed.notable_behaviors) ? parsed.notable_behaviors.slice(0, 5).map(String) : base.notableBehaviors,
-          advice: typeof parsed.advice === 'string' ? parsed.advice.slice(0, 400) : null,
-          generatedBy: 'llm'
-        }
-      });
-    }
+    const last = attempts[attempts.length - 1];
     return this._step(2, 'ollama', {
-      partner,
       mode: 'fallback',
-      endpoint: redactUrl(url),
+      endpoint: redactUrl(last.url),
       httpMethod: 'POST',
-      httpStatus: r.status,
-      latencyMs: r.latencyMs,
-      error: r.error || (r.ok ? 'model did not return the expected JSON' : `HTTP ${r.status}: ${r.text.slice(0, 200)}`),
+      httpStatus: last.status,
+      latencyMs: latency,
+      error: attempts.map((a) => `${a.provider}: ${a.error}`).join(' | ').slice(0, 600),
       data: base
     });
   }
@@ -754,11 +808,25 @@ class ConnectorsPipeline {
       });
     }
 
-    const headers = { ...t.headers, 'X-Pinecone-API-Version': '2024-10' };
+    const headers = { ...t.headers, 'X-Pinecone-API-Version': '2025-04' };
+    // Through the Sprites gateway the connector speaks the Pinecone control plane: data calls go to
+    // /indexes/<name>/..., and the index is created on first use. Direct mode talks to the index host.
+    const indexName = process.env.PINECONE_INDEX || 'doppel-memory';
+    const dataBase = t.mode === 'gateway' ? `${t.base}/indexes/${indexName}` : t.base;
     let seedErr = null;
+    if (t.mode === 'gateway' && !this.pineconeReady) {
+      this.pineconeReady = this._ensurePineconeIndex(t.base, headers, indexName).catch((e) => {
+        this.pineconeReady = null;
+        return { ok: false, error: e.message };
+      });
+    }
+    if (t.mode === 'gateway') {
+      const ready = await this.pineconeReady;
+      if (!ready || !ready.ok) seedErr = `index ${indexName}: ${(ready && ready.error) || 'not ready'}`;
+    }
     if (!this.pineconeSeeded) {
       const seed = await httpCall({
-        url: `${t.base}/vectors/upsert`,
+        url: `${dataBase}/vectors/upsert`,
         headers,
         json: {
           namespace: NAMESPACE,
@@ -769,12 +837,12 @@ class ConnectorsPipeline {
       else seedErr = seed.error || `seed HTTP ${seed.status}: ${seed.text.slice(0, 160)}`;
     }
     const q = await httpCall({
-      url: `${t.base}/query`,
+      url: `${dataBase}/query`,
       headers,
       json: { namespace: NAMESPACE, vector, topK: 3, includeMetadata: true }
     });
     const up = await httpCall({
-      url: `${t.base}/vectors/upsert`,
+      url: `${dataBase}/vectors/upsert`,
       headers,
       json: { namespace: NAMESPACE, vectors: [{ id: newId, values: vector, metadata }] }
     });
@@ -783,7 +851,7 @@ class ConnectorsPipeline {
       const matches = q.json.matches.map((m) => ({ id: m.id, score: Number(m.score.toFixed(4)), metadata: m.metadata || {} }));
       return this._step(4, 'pinecone', {
         mode: t.mode,
-        endpoint: redactUrl(`${t.base}/query`),
+        endpoint: redactUrl(`${dataBase}/query`),
         httpMethod: 'POST',
         httpStatus: q.status,
         latencyMs: q.latencyMs + up.latencyMs,
@@ -794,13 +862,34 @@ class ConnectorsPipeline {
     }
     return this._step(4, 'pinecone', {
       mode: 'fallback',
-      endpoint: redactUrl(`${t.base}/query`),
+      endpoint: redactUrl(`${dataBase}/query`),
       httpMethod: 'POST',
       httpStatus: q.status,
       latencyMs: q.latencyMs,
       error: q.error || `HTTP ${q.status}: ${q.text.slice(0, 200)}`,
       data
     });
+  }
+
+  async _ensurePineconeIndex(base, headers, name) {
+    const get = await httpCall({ url: `${base}/indexes/${name}`, method: 'GET', headers, timeoutMs: 15000 });
+    if (get.status === 404) {
+      const create = await httpCall({
+        url: `${base}/indexes`,
+        headers,
+        json: { name, dimension: 8, metric: 'cosine', spec: { serverless: { cloud: 'aws', region: 'us-east-1' } } },
+        timeoutMs: 20000
+      });
+      if (!create.ok && create.status !== 409) return { ok: false, error: `create HTTP ${create.status}: ${create.text.slice(0, 160)}` };
+    } else if (!get.ok) {
+      return { ok: false, error: get.error || `describe HTTP ${get.status}` };
+    }
+    for (let i = 0; i < 24; i++) {
+      const d = await httpCall({ url: `${base}/indexes/${name}`, method: 'GET', headers, timeoutMs: 15000 });
+      if (d.json && d.json.status && d.json.status.ready) return { ok: true };
+      await new Promise((r) => setTimeout(r, 2500));
+    }
+    return { ok: false, error: 'index not ready after 60 s' };
   }
 
   // ---------- 5. Box vault ----------
@@ -862,17 +951,25 @@ class ConnectorsPipeline {
     ];
 
     const t = TRANSPORTS.box();
-    const folderId = process.env.BOX_FOLDER_ID || '0';
+    // Through the Sprites gateway: uploads go to /upload/files/content, the API to /2.0/...
+    // Direct mode: base is https://upload.box.com/api, the API lives on api.box.com.
+    const uploadUrl = t.mode === 'gateway' ? `${t.base}/upload/files/content` : `${t.base}/2.0/files/content`;
+    const apiBase = t.mode === 'gateway' ? t.base : 'https://api.box.com';
+    let folderId = process.env.BOX_FOLDER_ID || null;
     const uploads = [];
     let firstStatus = null;
     let latency = 0;
     let error = null;
+    if (t.mode && !folderId) {
+      folderId = await this._ensureBoxFolder(apiBase, t.headers).catch(() => null);
+    }
+    folderId = folderId || '0';
     if (t.mode) {
       for (const f of files) {
         const form = new FormData();
         form.append('attributes', JSON.stringify({ name: `${runId}__${f.fileName}`, parent: { id: folderId } }));
         form.append('file', new Blob([f.content], { type: 'text/plain' }), f.fileName);
-        const r = await httpCall({ url: `${t.base}/2.0/files/content`, headers: t.headers, body: form, timeoutMs: 20000 });
+        const r = await httpCall({ url: uploadUrl, headers: t.headers, body: form, timeoutMs: 20000 });
         latency += r.latencyMs;
         if (firstStatus === null) firstStatus = r.status;
         const entry = r.json && Array.isArray(r.json.entries) ? r.json.entries[0] : null;
@@ -884,7 +981,7 @@ class ConnectorsPipeline {
       }
     }
 
-    const vaultFolder = t.mode ? `Box folder ${folderId}` : `local vault (Box not configured)`;
+    const vaultFolder = t.mode ? (folderId === this.boxFolderId ? `Box: /Doppel Vault (${folderId})` : `Box folder ${folderId}`) : `local vault (Box not configured)`;
     const stored = files.map((f) => {
       const up = uploads.find((u) => u.fileName === f.fileName);
       return {
@@ -908,7 +1005,7 @@ class ConnectorsPipeline {
     const allUploaded = t.mode && uploads.every((u) => u.boxFileId);
     return this._step(5, 'box', {
       mode: t.mode ? (allUploaded ? t.mode : 'fallback') : 'local',
-      endpoint: t.mode ? redactUrl(`${t.base}/2.0/files/content`) : null,
+      endpoint: t.mode ? redactUrl(uploadUrl) : null,
       httpMethod: t.mode ? 'POST' : null,
       httpStatus: firstStatus,
       latencyMs: latency,
@@ -923,6 +1020,19 @@ class ConnectorsPipeline {
         files: stored
       }
     });
+  }
+
+  /** Finds or creates the "Doppel Vault" folder in the Box root; cached for the process. */
+  async _ensureBoxFolder(apiBase, headers) {
+    if (this.boxFolderId) return this.boxFolderId;
+    const r = await httpCall({ url: `${apiBase}/2.0/folders`, headers, json: { name: 'Doppel Vault', parent: { id: '0' } }, timeoutMs: 15000 });
+    let id = r.json && r.json.type === 'folder' ? r.json.id : null;
+    if (!id && r.status === 409 && r.json && r.json.context_info) {
+      const c = r.json.context_info.conflicts;
+      id = (Array.isArray(c) ? c[0] : c || {}).id || null;
+    }
+    if (id) this.boxFolderId = id;
+    return id;
   }
 
   // ---------- 6. Slack ----------
