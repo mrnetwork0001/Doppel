@@ -176,3 +176,33 @@ test('isolation: no network, host filesystem untouched, app dir unreadable', { s
   }
 });
 
+test('API: custom scripts require trust; presets are open; proxied requests are not trusted', async () => {
+  {
+    const proxied = await post(port, '/api/detonate', { customScript: 'echo hi' }, { 'X-Forwarded-For': '203.0.113.9' });
+    assert.equal(proxied.status, 403);
+    const preset = await post(port, '/api/detonate', { presetId: 'sketchy-tampermonkey-coupon-scraper' }, { 'X-Forwarded-For': '203.0.113.9' });
+    assert.equal(preset.status, 200);
+    const bad = await post(port, '/api/detonate', { presetId: 'nope' });
+    assert.equal(bad.status, 400);
+    const local = await post(port, '/api/detonate', { customScript: 'echo hi > "$SANDBOX_LIVE/workspace/output/hi.txt"' });
+    assert.equal(local.status, 200);
+    assert.equal(local.json.diskDiff.cleanArtifacts.length, 1);
+    const restore = await post(port, '/api/checkpoint/restore', {}, { 'X-Forwarded-For': '203.0.113.9' });
+    assert.equal(restore.status, 403);
+    const npmRemote = await post(port, '/api/npm', { spec: 'left-pad' }, { 'X-Forwarded-For': '203.0.113.9' });
+    assert.equal(npmRemote.status, 403);
+  }
+});
+
+test('concurrent detonations are serialized and each rewinds cleanly', async () => {
+  const runs = await Promise.all([
+    executeDoppelCycle({ presetId: 'hn-curl-bash-invoice-cli' }),
+    executeDoppelCycle({ presetId: 'black-friday-price-hawk-py' }),
+    executeDoppelCycle({ presetId: 'sketchy-tampermonkey-coupon-scraper' })
+  ]);
+  for (const r of runs) {
+    assert.equal(r.restoreReceipt.cryptographicParityVerified, true);
+    assert.equal(r.diskDiff.cleanArtifacts.length, 1);
+  }
+});
+
